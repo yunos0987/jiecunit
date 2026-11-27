@@ -245,31 +245,26 @@ def _probe_source(pairs, negatives):
 
 def _split_blocks(text):
     blocks = {}
-    lineno = {}
     key = None
     buf = []
-    start_line = None
-    for lineno_1based, line in enumerate(text.splitlines(), start=1):
+    for line in text.splitlines():
         s = line.strip()
         if s.startswith('PROBE_BEGIN_'):
             key = s[len('PROBE_BEGIN_'):]
             buf = []
-            start_line = lineno_1based
         elif s.startswith('PROBE_END_'):
             if key is not None:
-                body = '\n'.join(x for x in (b.strip() for b in buf) if x)
-                blocks[key] = body
-                lineno[key] = start_line
+                blocks[key] = '\n'.join(x for x in (b.strip() for b in buf) if x)
             key = None
         elif key is not None:
             buf.append(line)
-    return blocks, lineno
+    return blocks
 
 
 def _run_jiecc_preprocess(jiecc, root, probe_path):
     proc = subprocess.run(
         [jiecc, '-E', probe_path, '-I', root, '-I', os.path.join(root, 'sys')],
-        capture_output=True, text=True)
+        capture_output=True, text=True, encoding='utf-8', errors='replace')
     return proc
 
 
@@ -282,7 +277,7 @@ def _run_jiecc_compile(jiecc, root, path, out_xml):
     return subprocess.run(
         [jiecc, '-c', path, '-I', root, '-I', os.path.join(root, 'sys'),
          '-o', out_xml],
-        capture_output=True, text=True)
+        capture_output=True, text=True, encoding='utf-8', errors='replace')
 
 
 # Line number the probed expression sits on in each generated probe file.
@@ -385,7 +380,7 @@ def main():
             print(proc.stderr[-2000:], file=sys.stderr)
             print('error: jiecc -E failed.', file=sys.stderr)
             return 1
-        blocks, out_lineno = _split_blocks(proc.stdout)
+        blocks = _split_blocks(proc.stdout)
         missing_failures = _check_missing_cases(jiecc, root, tmpdir)
         control_error, empty_failures = _check_empty_cases(jiecc, root, tmpdir)
     finally:

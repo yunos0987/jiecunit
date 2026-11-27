@@ -21,7 +21,8 @@ error). This script judges a run by its stdout summary lines and
 additionally fails a run whose exit code is not 0.
 
 The compile phase runs up to --jobs jiecc processes at the same time
-(default and maximum: 4); the run and macro-check phases run one at a time.
+(default and maximum: 4); the run and macro-check phases run one at a time,
+and scripts/check_golden.py runs its cases up to 4 at a time.
 Every compile and run passes -Werror and -Wundef.
 
 An interpreted run whose UNDEFINED_SYMBOL error is only visible in the
@@ -190,9 +191,13 @@ def run_suite(jiecc, root, suite, max_cycles, timeout, flags, junit_dir=None):
             cmd, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             timeout=timeout)
     except subprocess.TimeoutExpired as e:
+        detail = 'timed out after {}s'.format(timeout)
         if junit_dir:
-            write_junit(root, suite, (e.output or b'').decode('utf-8', errors='replace'), junit_dir)
-        return False, 'timed out after {}s'.format(timeout)
+            junit_problem = write_junit(
+                root, suite, (e.output or b'').decode('utf-8', errors='replace'), junit_dir)
+            if junit_problem:
+                detail += '\n' + junit_problem
+        return False, detail
     output = proc.stdout.decode('utf-8', errors='replace') if proc.stdout else ''
     lines = output.splitlines()
     if junit_dir:
@@ -342,6 +347,10 @@ def main():
     jiecc = _resolve_jiecc(args.jiecc)
     root = _repo_root()
     targets = [t.strip() for t in args.targets.split(',') if t.strip()]
+    # An empty list would compile nothing and still report success.
+    if not args.run_only and not targets:
+        print('error: --targets must name at least one target.', file=sys.stderr)
+        return 2
 
     outdir = args.outdir
     cleanup_outdir = False

@@ -109,6 +109,15 @@ jobs:
           python scripts/check_macro_expansion.py --jiecc $env:JIECC_EXE
           if ($LASTEXITCODE -ne 0) { throw "check_macro_expansion.py failed with exit code $LASTEXITCODE" }
 
+      # Required: the JUnit converter (pure Python, no jier) must pass its
+      # self-test. run_tests.py runs it only in the golden phase, which
+      # --compile-only and --run-only skip.
+      - name: Self-test the JUnit converter
+        shell: pwsh
+        run: |
+          python scripts/jiecunit_to_junit.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw "jiecunit_to_junit.py --self-test failed with exit code $LASTEXITCODE" }
+
       # Optional: running the suites with jier (jiecc --run) must not fail the
       # workflow. A failure is reported by the next step as a warning.
       - name: Run suites with jier (optional)

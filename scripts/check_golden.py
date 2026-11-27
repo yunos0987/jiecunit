@@ -24,6 +24,10 @@ A case whose preprocessing is expected to fail is written the same way; its
 
 Files in subdirectories of test/golden/ are not cases; cases can include them.
 
+The cases run up to --jobs jiecc processes at the same time (default and
+maximum: 4, as in scripts/run_tests.py); the results are reported in the
+order of the cases.
+
 To add a case, write test/golden/<name>.iec, run this script with --update and
 the case path, and review the new .out file (git diff) before committing it.
 The .out files contain source line numbers, so editing a case usually needs
@@ -35,6 +39,7 @@ Usage:
   python scripts/check_golden.py test/golden/x.iec   # only the given cases
 """
 import argparse
+import concurrent.futures
 import difflib
 import glob
 import os
@@ -48,6 +53,10 @@ _DEFAULT_ARGS = ['--max-cycles', '1000', '-Werror', '-Wundef']
 _ARGS_RE = re.compile(r'^\s*//\s*golden-args:(.*)$')
 _TIME_RE = re.compile(r'\(\d+[a-z]+\)')
 _PATH_RE = re.compile(r'[\w.:/\\-]+\.iec')
+
+# Upper limit (and default) of --jobs; the same limit as scripts/run_tests.py
+# (more concurrent jiecc processes overloaded the OS with antivirus scans).
+_MAX_JOBS = 4
 
 
 def _repo_root():
@@ -127,6 +136,18 @@ def run_case(jiecc, root, path, timeout):
     return text + '[exit code: {}]\n'.format(code), recordable
 
 
+def _run_case_or_error(jiecc, root, path, timeout):
+    # type: (str, str, str, int) -> tuple
+    """run_case, with a problem of the case returned as the third element
+    instead of raised, so that one broken case does not hide the results of
+    the others (it is still reported as a failure)."""
+    try:
+        actual, recordable = run_case(jiecc, root, path, timeout)
+    except Exception as e:
+        return None, False, e
+    return actual, recordable, None
+
+
 def main():
     # type: () -> int
     parser = argparse.ArgumentParser(description='Compare jiecc --run output of '
@@ -135,7 +156,13 @@ def main():
     parser.add_argument('--jiecc', default=None, help='Path to jiecc (default: JIECC env, then PATH)')
     parser.add_argument('--update', action='store_true', help='Rewrite the .out files')
     parser.add_argument('--timeout', type=int, default=300, help='Timeout per case in seconds')
+    parser.add_argument('--jobs', type=int, default=_MAX_JOBS,
+                        help='Number of cases run at the same time, 1 to {0} '
+                             '(default: {0})'.format(_MAX_JOBS))
     args = parser.parse_args()
+    if not 1 <= args.jobs <= _MAX_JOBS:
+        print('error: --jobs must be between 1 and {}.'.format(_MAX_JOBS), file=sys.stderr)
+        return 2
 
     root = _repo_root()
     jiecc = _resolve_jiecc(args.jiecc)
@@ -146,14 +173,21 @@ def main():
         return 2
 
     failed = []
-    for path in cases:
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs)
+    try:
+        futures = [pool.submit(_run_case_or_error, jiecc, root, path, args.timeout)
+                   for path in cases]
+        # Report in the order of the cases, not in the order they finish.
+        results = [future.result() for future in futures]
+    finally:
+        # On Ctrl-C (or any other exception) do not start the queued cases.
+        pool.shutdown(wait=True, cancel_futures=True)
+    for path, (actual, recordable, error) in zip(cases, results):
         expected_path = os.path.splitext(path)[0] + '.out'
         name = os.path.relpath(path, root).replace('\\', '/')
-        try:
-            actual, recordable = run_case(jiecc, root, path, args.timeout)
-        except (OSError, ValueError) as e:
+        if error is not None:
             failed.append(name)
-            print('FAIL: {} ({})'.format(name, e))
+            print('FAIL: {} ({})'.format(name, error))
             continue
         if args.update:
             if not recordable:

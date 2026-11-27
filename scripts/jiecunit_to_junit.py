@@ -25,7 +25,8 @@ The XML is written even when the input is incomplete. A problem with the run
 tests, a fatal registration error, an overflowed console buffer whose lines
 may be missing) is reported as an <error> of the test case "(run)" in the
 test suite "JiecUnit", and makes the exit code 1. The exit code is 0 for a
-complete run, and 2 for a usage error. Characters that XML cannot hold (the
+complete run, and 2 for a usage error or an input file that cannot be read.
+Characters that XML cannot hold (the
 control characters other than tab, newline and carriage return) are replaced
 with "?".
 
@@ -452,8 +453,12 @@ def main():
         text = io.TextIOWrapper(sys.stdin.buffer, encoding='utf-8', errors='replace').read()
         default_class = args.classname or 'JiecUnit'
     else:
-        with open(args.input, encoding='utf-8', errors='replace') as f:
-            text = f.read()
+        try:
+            with open(args.input, encoding='utf-8', errors='replace') as f:
+                text = f.read()
+        except OSError as e:
+            print('error: cannot read {!r}: {}'.format(args.input, e.strerror or e), file=sys.stderr)
+            return 2
         default_class = args.classname or os.path.splitext(os.path.basename(args.input))[0]
     xml, problems = convert(text, default_class)
     if args.output:
