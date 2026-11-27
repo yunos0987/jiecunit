@@ -18,23 +18,62 @@ TEST_S(test_dint_to_string)
 END_TEST_S
 
 TEST_S(test_lreal_to_string)
-	//ke: -2.14748364900000E+009
-	//om: -2.14748364900000e+09
-	//EXPECT_EQ_STRING('', lreal_to_string(-2147483649.0));
-	//EXPECT_EQ_STRING('', lreal_to_string(-2147483648.0));
-	//EXPECT_EQ_STRING('', lreal_to_string(-1.0));
-	//EXPECT_EQ_STRING('', lreal_to_string(0.0));
-	//EXPECT_EQ_STRING('', lreal_to_string(1.0));
-	//EXPECT_EQ_STRING('', lreal_to_string(2147483647.0));
-	//EXPECT_EQ_STRING('', lreal_to_string(2147483648.0));
-	//EXPECT_EQ_STRING('', lreal_to_string(4294967295.0));
-	//EXPECT_EQ_STRING('', lreal_to_string(4294967296.0));
-	// om
-	//EXPECT_EQ_STRING('1.00000000000000e+101', lreal_to_string(1.0e+101));
-	//EXPECT_EQ_STRING('1.00000000000000e-101', lreal_to_string(1.0e-101));
-	//EXPECT_EQ_STRING('1.00000000000000e+100', lreal_to_string(0.1e+101));
-	//EXPECT_EQ_STRING('1.00000000000000e-102', lreal_to_string(0.1e-101));
-	SKIP_TEST('lreal_to_string output format is vendor-specific (ke: -2.14748364900000E+009 / om: -2.14748364900000e+09).');
+{#ifdef _JIER}
+	var
+		big: lreal := 1.0e308;
+		inf_value: lreal;
+		nan_value: lreal;
+		tenth: lreal := 0.1;
+		fifth: lreal := 0.2;
+		largest: lreal;
+	end
+	inf_value := big * 10.0;
+	nan_value := inf_value - inf_value;
+	// The largest finite LREAL, (2 - 2^-52) * 2^1023.
+	largest := (2.0 - JiecTest_pow2(-52)) * JiecTest_pow2(1023);
+	// Fact: jier writes the shortest digits that give the value back (as
+	// Python repr does), in exponent form from 1e16 and below 1e-4.
+	EXPECT_EQ_STRING('0.0', lreal_to_string(0.0));
+	EXPECT_EQ_STRING('-0.0', lreal_to_string(-0.0));
+	EXPECT_EQ_STRING('1.0', lreal_to_string(1.0));
+	EXPECT_EQ_STRING('-1.0', lreal_to_string(-1.0));
+	EXPECT_EQ_STRING('0.5', lreal_to_string(0.5));
+	EXPECT_EQ_STRING('0.1', lreal_to_string(0.1));
+	EXPECT_EQ_STRING('1000.0', lreal_to_string(1000.0));
+	EXPECT_EQ_STRING('-2147483649.0', lreal_to_string(-2147483649.0));
+	EXPECT_EQ_STRING('1000000000000000.0', lreal_to_string(1.0e15));
+	EXPECT_EQ_STRING('1e+16', lreal_to_string(1.0e16));
+	EXPECT_EQ_STRING('0.0001', lreal_to_string(1.0e-4));
+	EXPECT_EQ_STRING('1e-05', lreal_to_string(1.0e-5));
+	EXPECT_EQ_STRING('1e+101', lreal_to_string(1.0e+101));
+	EXPECT_EQ_STRING('0.30000000000000004', lreal_to_string(tenth + fifth));
+	// Fact: infinities and NaN are written as inf, -inf and nan.
+	EXPECT_EQ_STRING('inf', lreal_to_string(inf_value));
+	EXPECT_EQ_STRING('-inf', lreal_to_string(-inf_value));
+	EXPECT_EQ_STRING('nan', lreal_to_string(nan_value));
+	// Fact: string_to_lreal reads back the value lreal_to_string wrote, even
+	// one that needs 17 digits or is the largest LREAL. (jier reads only the
+	// form of an ST real literal, with a decimal point: it gives 0.0 for the
+	// 1e+16 that lreal_to_string writes, so such values are not used here.)
+	EXPECT_EQ_DOUBLE(0.0, string_to_lreal(lreal_to_string(0.0)));
+	EXPECT_EQ_DOUBLE(-0.0, string_to_lreal(lreal_to_string(-0.0)));
+	EXPECT_EQ_DOUBLE(1.0, string_to_lreal(lreal_to_string(1.0)));
+	EXPECT_EQ_DOUBLE(-1.0, string_to_lreal(lreal_to_string(-1.0)));
+	EXPECT_EQ_DOUBLE(0.5, string_to_lreal(lreal_to_string(0.5)));
+	EXPECT_EQ_DOUBLE(0.1, string_to_lreal(lreal_to_string(0.1)));
+	EXPECT_EQ_DOUBLE(1000.0, string_to_lreal(lreal_to_string(1000.0)));
+	EXPECT_EQ_DOUBLE(-2147483649.0, string_to_lreal(lreal_to_string(-2147483649.0)));
+	EXPECT_EQ_DOUBLE(4294967296.0, string_to_lreal(lreal_to_string(4294967296.0)));
+	EXPECT_EQ_DOUBLE(1.0e15, string_to_lreal(lreal_to_string(1.0e15)));
+	EXPECT_EQ_DOUBLE(1.0e-4, string_to_lreal(lreal_to_string(1.0e-4)));
+	EXPECT_EQ_DOUBLE(tenth + fifth, string_to_lreal(lreal_to_string(tenth + fifth)));
+	EXPECT_EQ_DOUBLE(largest, string_to_lreal(lreal_to_string(largest)));
+	// Fact: string_to_lreal reads an ST real literal with an exponent, and an integer.
+	EXPECT_EQ_DOUBLE(1000.0, string_to_lreal('1.0e3'));
+	EXPECT_EQ_DOUBLE(1000.0, string_to_lreal('1000'));
+{#else}
+	SKIP_TEST('The output of lreal_to_string depends on the PLC maker (ke: -2.14748364900000E+009 / om: -2.14748364900000e+09); it is checked with jier only.');
+{#endif}
 END_TEST_S
 
 TEST_S(test_bool_to_string)

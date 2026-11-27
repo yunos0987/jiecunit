@@ -32,6 +32,7 @@
 - `scripts/check_macro_expansion.py` は、`jiecunit.iec` の公開アサーション（`EXPECT_*`・`ASSERT_*`・`FAIL`・`ADD_FAILURE`）がすべて検査の対象か、メッセージ引数を取らないものとして理由付きで載っているかを確かめます。新しいアサーションを検査の一覧に足し忘れると失敗します。一覧にあって定義の無い名前も失敗にします。
 - `scripts/run_tests.py` の `--max-cycles` と README に、jier は 1 秒に 50 サイクル程度なので、既定の 100000 サイクルは約 33 分かかり、止まらない実行は実際には先に `--timeout`（既定 600 秒）で打ち切られることを注記しました。
 - `test/` に、大小比較の FLOAT（REAL）の検証関数と `EXPECT_GT_REAL`・`EXPECT_GT_FLOAT`、NaN との比較（どれも偽）と無限大の比較、`EXPECT_NEAR` の NaN・無限大（Google Test と同じく、同じ符号の無限大は許容誤差 0 でも近く、ほかの無限大は許容誤差が無限大のときだけ近い）・`0.0` と `-0.0`・負の許容誤差のテストを追加しました。
+- `test/test_sys_conv.iec` の `test_lreal_to_string` は、常にスキップしていました（出力の形が PLC メーカーごとに違うため）。jier では、出力の形（値が元に戻る最短の桁数。1e16 以上と 1e-4 未満は指数表記）と、`string_to_lreal` で値が元に戻ることを確かめます。ほかのターゲットではスキップのままです。jier の `string_to_lreal` は小数点の無い指数表記（`lreal_to_string` が出す `1e+16` など）を読めず、エラーにせず 0.0 を返すので、元に戻るテストには小数点の付く値だけを使います。
 
 ## 8.0.0 (2026-11-15)
 
