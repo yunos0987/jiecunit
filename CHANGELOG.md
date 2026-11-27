@@ -2,6 +2,26 @@
 
 5.0.0 以降の変更を記録します。それ以前の変更は、Git の履歴と GitHub の Pull Request（https://github.com/yunos0987/jiecunit）を参照してください。
 
+## Unreleased
+
+### 不具合の修正 / Bug fixes
+
+- `Console_initialize`・`Console_print` が、doc（`Always returns true.`）に反して false を返していました。true を返します。
+- `jiec_time_remainder` に 0 以下の単位を渡すと、終わらずに回り続けていました（`jiec_time_quotient` は 2147483647 で打ち切ります）。値をそのまま返します。
+- `scripts/run_tests.py --targets ,` のように対象を空にすると、何もコンパイルせずに `All checks passed.` と出していました。使い方の誤り（終了コード 2）にしました。タイムアウトの後に JUnit XML を書けなかったことも、詳細に含めます。
+- `scripts/jiecunit_to_junit.py` は、読めない入力ファイルを渡すとトレースバックで終わっていました。メッセージを出して終了コード 2 を返します。
+- `scripts/check_macro_expansion.py` は、jiecc の出力をロケールの文字コード（Windows では cp932）で読んでいました。UTF-8 で読みます。
+
+### その他 / Other
+
+- `scripts/check_golden.py` は、ケースを最大 `--jobs`（既定・上限 4。`scripts/run_tests.py` と同じ）個ずつ並列に実行し、結果はケースの順に出します。`scripts/run_tests.py` 全体の所要時間が、Windows で 3 分 46 秒から約 1 分 55 秒になりました。1 つのケースで予期しない例外が出ても、そのケースの失敗として報告し、ほかのケースの結果を隠しません。
+- CI で、JUnit 変換の自己テスト（`scripts/jiecunit_to_junit.py --self-test`）を必須のステップとして実行します。これまでは `scripts/run_tests.py` の golden フェーズでしか実行せず、`--compile-only`・`--run-only` を使う CI では一度も実行していませんでした。
+- README の誤りを直しました。`LT`/`LE`/`GE`/`GT` には `BOOL` とビット列の型（`BYTE` `WORD` `DWORD` `LWORD` `BIT32` `BIT64`）がありません（アサーションの表、`<T>` の一覧、ターゲットごとの対応表）。`check` ディレクトリは git の管理外です（GitHub 上でリンクが切れていました）。`docs` ディレクトリは画像だけです。コンソールの行バッファが一巡したときの警告は、jier では `JIECUNIT_JIER_CONSOLE_WARNING` を定義したときだけ出します。
+- CONTRIBUTING.md のテストの例で、`mean` を `samples/sample_pous.iec` の定義どおり `mean(配列, 要素数)` と呼ぶようにしました。
+- `src/jiecunit_core.iec` の中身の無い `{#if}`/`{#endif}` 14 組を削除し、`_VALIDATE_{LT,LE,GE,GT}_DT_MSG` の仮引数名をほかのマクロとそろえました。`jiecunit.iec` の `EXPECT_STR_CONTAINS` のコメントを定義の直前へ移しました。
+- `scripts/generate_macros.py` の docstring とコメントの古いマクロ名（`_JIEC_STR_*`・`_JIEC_BIND_*`）を直し、`--max` を上げても `src/jiecunit_config.iec` の上限（512）は変わらないことを書きました。`src/jiecunit_macros.iec` を作り直しました（コメント 1 行）。
+- `test/` で、KEYENCE でも生成される TIME の大小比較を、KEYENCE のコンパイルでも確かめます。`EXPECT_NEAR` の負の許容誤差の扱いを、実装と逆のコメントとコメントアウトされた行から、失敗することを確かめるテストに置き換えました。書きかけの TODO コメントを削除しました。`jiec_time_remainder` の 0 の単位のテストを追加しました。
+
 ## 8.0.0 (2026-11-15)
 
 7.0.0 からの変更です。
