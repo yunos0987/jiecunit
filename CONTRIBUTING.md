@@ -96,9 +96,9 @@ $ python scripts/run_tests.py --jiecc /path/to/jiecc.exe
 ```
 TEST_S(test_mean)
 	var
-		x_regular: array[0..3] of lreal;
-		x_zeros: array[0..2] of lreal;
-		x_negative: array[0..2] of lreal;
+		x_regular: array[BUFFER_SIZE] of lreal;
+		x_zeros: array[BUFFER_SIZE] of lreal;
+		x_negative: array[BUFFER_SIZE] of lreal;
 		mean_val: lreal;
 	end
 	// Fact: The mean of a sequence of values equals their arithmetic average.
@@ -108,7 +108,7 @@ TEST_S(test_mean)
 	x_regular[2] := 5.0;
 	x_regular[3] := 2.0;
 		// Act
-	mean_val := mean(x_regular);
+	mean_val := mean(x_regular, 4);
 		// Assert
 	EXPECT_NEAR(4.0, mean_val, 1.0e-6);
 
@@ -118,7 +118,7 @@ TEST_S(test_mean)
 	x_zeros[1] := 0.0;
 	x_zeros[2] := 0.0;
 		// Act/Assert
-	EXPECT_NEAR(0.0, mean(x_zeros), 1.0e-6);
+	EXPECT_NEAR(0.0, mean(x_zeros, 3), 1.0e-6);
 
 	// Fact: The mean is correctly computed even when values include negatives.
 		// Arrange
@@ -126,7 +126,7 @@ TEST_S(test_mean)
 	x_negative[1] := -1.0;
 	x_negative[2] := 2.0;
 		// Act
-	mean_val := mean(x_negative);
+	mean_val := mean(x_negative, 3);
 		// Assert
 	EXPECT_NEAR(-2.0, mean_val, 1.0e-6);
 END_TEST_S
