@@ -109,7 +109,7 @@ def compile_suite(jiecc, root, suite, target, outdir, timeout, flags):
         return False, output.strip() or 'exit code {}'.format(proc.returncode)
     if error_lines:
         return False, (
-            'exit code 0 but output contains "error: " line(s) (jiecc can '
+            'exit code 0 but output contains jiecc error line(s) (jiecc can '
             'emit an XML file despite a preprocessing error):\n'
             + '\n'.join(error_lines))
     return True, ''
@@ -161,7 +161,7 @@ def run_suite(jiecc, root, suite, max_cycles, timeout, flags, junit_dir=None):
 
     error_lines = jiecc_common.error_lines(output)
     if error_lines:
-        return False, 'output contains "error: " line(s):\n' + '\n'.join(error_lines)
+        return False, 'output contains jiecc error line(s):\n' + '\n'.join(error_lines)
 
     ran = None
     passed = None
@@ -249,7 +249,9 @@ def main():
         description='Compile and run the JiecUnit test suites with jiecc. '
                      'A run is judged by its stdout summary lines and also '
                      'fails when jiecc exits with a nonzero code (jiecc --run '
-                     'exits 1 on test failures). Any "error: " line in the '
+                     'exits 1 on test failures). Any error line of jiecc '
+                     '("<file>:<line>.<column>: error: ..." or "jiecc: error: ...", '
+                     'see scripts/jiecc_common.py) in the '
                      'compile/run output also fails the check, regardless of '
                      'the exit code. Compiles and runs pass -Werror and -Wundef. '
                      'Requires Jiecc 9.4.0 or later.')

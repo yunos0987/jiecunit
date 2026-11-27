@@ -47,6 +47,7 @@ import re
 import shlex
 import subprocess
 import sys
+import threading
 
 # The sibling modules in scripts/ are imported by name; make that work also
 # for "python -m scripts.<name>" and "python -I scripts/<name>.py".
@@ -60,6 +61,25 @@ _PATH_RE = re.compile(r'[\w.:/\\-]+\.iec')
 
 # Upper limit (and default) of --jobs; the same limit as scripts/run_tests.py.
 _MAX_JOBS = jiecc_common.MAX_JOBS
+
+# The jiecc processes that are running, so that Ctrl-C can stop them instead
+# of waiting for each of them to finish (up to --timeout).
+_running = set()
+_running_lock = threading.Lock()
+_stopping = False
+
+
+def _stop_running():
+    # type: () -> None
+    global _stopping
+    with _running_lock:
+        _stopping = True
+        procs = list(_running)
+    for proc in procs:
+        try:
+            proc.kill()
+        except OSError:
+            pass
 
 
 def _case_args(path):
@@ -100,15 +120,25 @@ def run_case(jiecc, root, path, timeout):
     rel = os.path.relpath(path, root).replace('\\', '/')
     cmd = [jiecc, '--run', rel, '-I', root, '-I', os.path.join(root, 'sys')] + _case_args(path)
     recordable = True
+    proc = subprocess.Popen(cmd, cwd=root, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT)
+    with _running_lock:
+        _running.add(proc)
+        if _stopping:
+            proc.kill()
     try:
-        proc = subprocess.run(cmd, cwd=root, stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT, timeout=timeout)
-        raw = proc.stdout or b''
-        code = proc.returncode
-    except subprocess.TimeoutExpired as e:
-        raw = e.output or b''
-        code = 'timeout after {}s'.format(timeout)
-        recordable = False
+        try:
+            raw, _ = proc.communicate(timeout=timeout)
+            code = proc.returncode
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            raw, _ = proc.communicate()
+            code = 'timeout after {}s'.format(timeout)
+            recordable = False
+    finally:
+        with _running_lock:
+            _running.discard(proc)
+    raw = raw or b''
     text = normalize(raw.decode('utf-8', errors='replace'), root)
     if text and not text.endswith('\n'):
         text += '\n'
@@ -158,8 +188,13 @@ def main():
                    for path in cases]
         # Report in the order of the cases, not in the order they finish.
         results = [future.result() for future in futures]
+    except BaseException:
+        # On Ctrl-C (or any other exception) do not start the queued cases,
+        # and stop the running ones instead of waiting for them.
+        pool.shutdown(wait=False, cancel_futures=True)
+        _stop_running()
+        raise
     finally:
-        # On Ctrl-C (or any other exception) do not start the queued cases.
         pool.shutdown(wait=True, cancel_futures=True)
     for path, (actual, recordable, error) in zip(cases, results):
         expected_path = os.path.splitext(path)[0] + '.out'

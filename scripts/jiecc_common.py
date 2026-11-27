@@ -13,7 +13,10 @@ empty for an error that is not in a file, as in ":0.0: error: ..."), and a
 usage error as "jiecc.exe: error: ..." (or jiecc, jiepp). error_lines() matches only these
 forms, so a failure message of a test that happens to contain "error: " is
 not taken for an error of jiecc. JiecUnit prints the location of a failure
-as "<file>:<line>:", without a column.
+as "<file>:<line>:", without a column. The file part must not start with a
+space and must not contain a quote or ": ", so that a value in a failure
+message ("    Which is: 'a.iec:1.0: error: x'") is not taken for a file; a
+line of a test message that is exactly in the jiecc form still is.
 
 Run this file with --self-test to check error_lines().
 """
@@ -27,7 +30,8 @@ import sys
 # process overload the OS.
 MAX_JOBS = 4
 
-_ERROR_LINE_RE = re.compile(r'^(?:.*:\d+\.\d+|jie(?:cc|pp)(?:\.exe)?): error: ')
+_ERROR_LINE_RE = re.compile(
+    r'^(?:(?:(?!\s)(?:(?!: )[^\'"])+)?:\d+\.\d+|jie(?:cc|pp)(?:\.exe)?): error: ')
 
 
 def repo_root():
@@ -42,7 +46,8 @@ def _locate(value):
     from the repository root."""
     if os.path.isfile(value):
         return os.path.abspath(value)
-    return shutil.which(value)
+    found = shutil.which(value)
+    return os.path.abspath(found) if found else None
 
 
 def resolve_jiecc(explicit):
@@ -96,6 +101,10 @@ def self_test():
         "The absolute error must not be negative, but -0.5 was given.",
         "message: error: value 1.0 is out of range",
         "[  ERROR ] test_x",
+        "    Which is: 'a.iec:1.0: error: x'",
+        "  'a.iec:1.0: error: x'",
+        "Expected: ('a.iec:1.0: error: x') <> (s), actual: 'x' vs 'x'",
+        "message: a.iec:1.0: error: x",
     ]
     failed = [line for line in errors if not error_lines(line)]
     failed += [line for line in not_errors if error_lines(line)]
