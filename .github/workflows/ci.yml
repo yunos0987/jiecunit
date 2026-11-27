@@ -42,6 +42,9 @@ jobs:
   test:
     name: test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    # A full run takes a few minutes; stop a run that hangs instead of waiting
+    # for the default limit of 6 hours.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -95,63 +98,12 @@ jobs:
           & $env:JIECC_EXE --version
           if ($LASTEXITCODE -ne 0) { throw "jiecc --version failed with exit code $LASTEXITCODE" }
 
-      # Required: every suite must compile for every target.
-      - name: Compile all suites
+      # Required: the same checks as a local run (scripts/run_tests.py with no
+      # options): every suite compiled for every target, the suites run with
+      # jier, the macro expansion check, the golden outputs and the self-tests
+      # of the scripts. CI and the local run share one list of checks.
+      - name: Run all checks
         shell: pwsh
         run: |
-          python scripts/run_tests.py --jiecc $env:JIECC_EXE --compile-only
-          if ($LASTEXITCODE -ne 0) { throw "run_tests.py --compile-only failed with exit code $LASTEXITCODE" }
-
-      # Required: --compile-only and --run-only skip the macro check, so run it here.
-      - name: Check macro expansion
-        shell: pwsh
-        run: |
-          python scripts/check_macro_expansion.py --jiecc $env:JIECC_EXE
-          if ($LASTEXITCODE -ne 0) { throw "check_macro_expansion.py failed with exit code $LASTEXITCODE" }
-
-      # Required: the JUnit converter and the error line check of the scripts
-      # (pure Python, no jier) must pass their self-tests. run_tests.py runs
-      # them only in the golden phase, which --compile-only and --run-only skip.
-      - name: Self-test the JUnit converter and the script helpers
-        shell: pwsh
-        run: |
-          python scripts/jiecunit_to_junit.py --self-test
-          if ($LASTEXITCODE -ne 0) { throw "jiecunit_to_junit.py --self-test failed with exit code $LASTEXITCODE" }
-          python scripts/jiecc_common.py --self-test
-          if ($LASTEXITCODE -ne 0) { throw "jiecc_common.py --self-test failed with exit code $LASTEXITCODE" }
-
-      # Optional: running the suites with jier (jiecc --run) must not fail the
-      # workflow. A failure is reported by the next step as a warning.
-      - name: Run suites with jier (optional)
-        id: jier_run
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          python scripts/run_tests.py --jiecc $env:JIECC_EXE --run-only
-          if ($LASTEXITCODE -ne 0) { throw "run_tests.py --run-only failed with exit code $LASTEXITCODE" }
-
-      # Optional: the golden-output cases also run with jier, so a failure is
-      # reported as a warning in the same way.
-      - name: Check golden output with jier (optional)
-        id: golden_run
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          python scripts/check_golden.py --jiecc $env:JIECC_EXE
-          if ($LASTEXITCODE -ne 0) { throw "check_golden.py failed with exit code $LASTEXITCODE" }
-
-      - name: Report golden check failure
-        if: steps.golden_run.outcome == 'failure'
-        shell: pwsh
-        run: |
-          $msg = 'The optional golden-output check (check_golden.py) failed. Compile and macro checks passed. See the "Check golden output with jier (optional)" step log.'
-          Write-Output "::warning title=Optional golden check failed::$msg"
-          "### Optional golden check failed`n`n$msg" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
-
-      - name: Report jier run failure
-        if: steps.jier_run.outcome == 'failure'
-        shell: pwsh
-        run: |
-          $msg = 'The optional jier run (run_tests.py --run-only) failed. Compile and macro checks passed. See the "Run suites with jier (optional)" step log.'
-          Write-Output "::warning title=Optional jier run failed::$msg"
-          "### Optional jier run failed`n`n$msg" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          python scripts/run_tests.py --jiecc $env:JIECC_EXE
+          if ($LASTEXITCODE -ne 0) { throw "run_tests.py failed with exit code $LASTEXITCODE" }
