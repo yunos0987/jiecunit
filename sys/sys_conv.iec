@@ -260,8 +260,9 @@ function time_to_literal: string[64]
 	time_to_literal := literal;
 end
 {#elif _MITSUBISHI}
-	// Not defined: MITSUBISHI does not support the TIME comparisons, the only
-	// users of time_to_literal (src/jiectest_validate_common.iec).
+	// Not defined: MITSUBISHI does not support the TIME comparisons, which use
+	// time_to_literal (src/jiectest_validate_common.iec). test/test_sys_conv.iec
+	// skips its test of time_to_literal on MITSUBISHI.
 {#endif}
 
 // note: _JIER provides date_to_string / tod_to_string / dt_to_string natively as stdpou foreign functions;

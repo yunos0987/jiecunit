@@ -90,6 +90,7 @@ END_TEST_S
 // note: Microsecond precision per Keyence specifications.; see TimeToMicroSec function.
 // note: CODESYS does not support negative time values.
 TEST_S(test_time_to_literal)
+{#if not (_MITSUBISHI)}
 	var
 		tiny: time;
 	end
@@ -142,4 +143,7 @@ TEST_S(test_time_to_literal)
 	EXPECT_TRUE(time#12h = jiec_time_remainder(time#36500d12h, time#1d));
 	// Fact: jiec_time_remainder gives the value back for a unit that is not positive (no endless loop).
 	EXPECT_TRUE(time#5s = jiec_time_remainder(time#5s, time#0s));
+{#else}
+	SKIP_TEST('sys/sys_conv.iec does not define time_to_literal, jiec_time_quotient and jiec_time_remainder for MITSUBISHI.');
+{#endif}
 END_TEST_S
