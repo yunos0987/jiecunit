@@ -137,7 +137,7 @@ END_TEST_S
 | `EXPECT_EQ_<T>(expected, actual)` / `EXPECT_NE_<T>` | 等しい／等しくない |
 | `EXPECT_LT_<T>(a, b)` / `LE` / `GE` / `GT` | 大小（`BOOL` とビット列の型を除く） |
 | `EXPECT_NEAR(a, b, abs_error)` | 差の絶対値が `abs_error` 以下 |
-| `EXPECT_NEAR_REL(a, b, rel_error)` | 差の絶対値が `rel_error * max(abs(a), abs(b))` 以下 |
+| `EXPECT_NEAR_REL(a, b, rel_error)` | 差の絶対値が `rel_error * max(abs(a), abs(b))` 以下（`EXPECT_NEAR(a, b, rel_error * max(abs(a), abs(b)))` と同じ。無限大の扱いも同じ） |
 | `EXPECT_DOUBLE_EQ(a, b)` / `EXPECT_FLOAT_EQ(a, b)` | LREAL／REAL として 4 ULP 以内（Google Test と同じ） |
 | `EXPECT_EQ_ARRAY_<T>(expected, actual, n)` | 配列の添字 0 から n - 1 が等しい。最初に違う要素を報告します |
 | `EXPECT_NEAR_ARRAY(expected, actual, n, abs_error)` | 配列の各要素が `EXPECT_NEAR` を満たす |
@@ -280,7 +280,8 @@ PLC の `g_console` の行を古い順に書き出したテキストも変換で
 * `EXPECT_FATAL_FAILURE` の文は、ヘルパーの呼び出しにしてください（文に直接 `ASSERT_*` を書くとテストから戻ってしまい、次のサイクルの始めにその旨の失敗になります）。
 * 結果の行の見出しは 8 文字幅（`[ RUN    ]`、`[     OK ]`、`[========]`）で、Google Test の 10 文字幅（`[ RUN      ]`）と違います。集計の文面も違います（`[ FAILED ] N tests, listed below.`）。Google Test の出力用の正規表現は、そのままでは合いません。
 * `SCOPED_TRACE(text, stmt)` は、対象の文を引数に取ります（Google Test はスコープの終わりまで有効です）。見出しは `Google Test trace:` ではなく `JiecUnit trace:` です。
-* `EXPECT_NEAR_REL`（相対誤差）は JiecUnit のアサーションで、Google Test にはありません。無限大は、同じ無限大のほかには近いとみなしません。
+* `EXPECT_NEAR_REL`（相対誤差）は JiecUnit のアサーションで、Google Test にはありません。`EXPECT_NEAR(a, b, rel_error * max(abs(a), abs(b)))` と同じ判定です（Google Test で相対誤差を書くときの形です）。そのため、値の片方が無限大なら許容値も無限大になり、`EXPECT_NEAR_REL(inf, 1.0, 0.1)` は成功します（`rel_error` が 0 なら、許容値は 0 × 無限大で NaN になり、失敗します）。
+* 許容誤差（`abs_error`・`rel_error`）に NaN を渡したときの結果は、実装依存です（規定しません）。負の許容誤差は、失敗にして `The absolute error must not be negative` などと表示します（Google Test は、同符号の無限大どうしなら成功にします）。
 * フィルタ、`DISABLED_`、シャッフル、繰り返し、パラメータ化テスト、モックはありません。
 
 ### 7.x からの移行

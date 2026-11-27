@@ -4,7 +4,8 @@
 {#include "jiectest_validate_near.iec"}
 
 (*{doc Validate that two floating-point values are nearly equal within the specified relative error tolerance.
-The allowed absolute difference is rel_error multiplied by the larger of the magnitudes of the two values.
+The allowed absolute difference is rel_error multiplied by the larger of the magnitudes of the two values;
+the values are then tested as JiecTest_validateNEAR does (infinities included).
 @inout self The JiecTest_t structure.
 @input val1 The first value.
 @input val2 The second value.
@@ -64,11 +65,14 @@ function JiecTest_validateNEARREL: bool
 	end_if;
 	allowed_value := rel_error * scale_value;
 
-	// See JiecTest_validateNEAR for equal values and NaN.
+	// The same test as JiecTest_validateNEAR with allowed_value as the
+	// absolute error, that is, EXPECT_NEAR(val1, val2, rel_error * max(|val1|,
+	// |val2|)) of Google Test, infinities included: an infinite value makes
+	// the allowed difference infinite (unless rel_error is 0, which makes it
+	// a NaN), and an infinite difference is within an infinite allowed one.
+	// (difference = difference is false for a NaN.)
 	difference := val1 - val2;
-	// The difference must be finite: with an infinite value, the allowed
-	// difference is infinite too.
-	JiecTest_validateNEARREL := (val1 = val2) or (((difference - difference) = 0.0) and (abs(difference) <= allowed_value) and ((allowed_value - allowed_value) = 0.0));
+	JiecTest_validateNEARREL := (val1 = val2) or ((difference = difference) and (abs(difference) <= allowed_value));
 	if JiecTest_validateNEARREL then
 		return;
 	end_if;
