@@ -22,19 +22,18 @@
 ### その他 / Other
 
 - `scripts/check_golden.py` は、ケースを最大 `--jobs`（既定・上限 4。`scripts/run_tests.py` と同じ）個ずつ並列に実行し、結果はケースの順に出します。`scripts/run_tests.py` 全体の所要時間が、Windows で 3 分 46 秒から約 1 分 55 秒になりました。1 つのケースで予期しない例外が出ても、そのケースの失敗として報告し、ほかのケースの結果を隠しません。
-- CI で、JUnit 変換の自己テスト（`scripts/jiecunit_to_junit.py --self-test`）を必須のステップとして実行します。これまでは `scripts/run_tests.py` の golden フェーズでしか実行せず、`--compile-only`・`--run-only` を使う CI では一度も実行していませんでした。
 - README の誤りを直しました。`LT`/`LE`/`GE`/`GT` には `BOOL` とビット列の型（`BYTE` `WORD` `DWORD` `LWORD` `BIT32` `BIT64`）がありません（アサーションの表、`<T>` の一覧、ターゲットごとの対応表）。`check` ディレクトリは git の管理外です（GitHub 上でリンクが切れていました）。`docs` ディレクトリは画像だけです。コンソールの行バッファが一巡したときの警告は、jier では `JIECUNIT_JIER_CONSOLE_WARNING` を定義したときだけ出します。
 - CONTRIBUTING.md のテストの例で、`mean` を `samples/sample_pous.iec` の定義どおり `mean(配列, 要素数)` と呼ぶようにしました。
 - `src/jiecunit_core.iec` の中身の無い `{#if}`/`{#endif}` 14 組を削除し、`_VALIDATE_{LT,LE,GE,GT}_DT_MSG` の仮引数名をほかのマクロとそろえました。`jiecunit.iec` の `EXPECT_STR_CONTAINS` のコメントを定義の直前へ移しました。
 - `scripts/generate_macros.py` の docstring とコメントの古いマクロ名（`_JIEC_STR_*`・`_JIEC_BIND_*`）を直し、`--max` を上げても `src/jiecunit_config.iec` の上限（512）は変わらないことを書きました。`src/jiecunit_macros.iec` を作り直しました（コメント 1 行）。
 - `test/` で、KEYENCE でも生成される TIME の大小比較を、KEYENCE のコンパイルでも確かめます。`EXPECT_NEAR` の負の許容誤差の扱いを、実装と逆のコメントとコメントアウトされた行から、失敗することを確かめるテストに置き換えました。書きかけの TODO コメントを削除しました。`jiec_time_remainder` の 0 の単位のテストを追加しました。
 - doc をそろえました。検証関数の `die` に `Default: true` を書き（eq・ne・大小比較・`JiecTest_endFailure`）、`JiecTest_validateSTR_CONTAINS` の `haystack_text`・`needle_text` を「The source text of ...」にしました。MITSUBISHI の `time_to_literal` の `TODO` を、定義しない理由の説明に置き換えました。`sys/sys.iec` の `_PROLOGUE_OF_FUNCTION_` の字下げをタブにしました。
-- jiecc の探索・エラー行の判定・並列数の上限を `scripts/jiecc_common.py` にまとめ、3 つのスクリプトで重複していた実装（`scripts/check_golden.py` だけ少し違っていました）を置き換えました。エラー行の判定は `python scripts/jiecc_common.py --self-test` で確かめます（`scripts/run_tests.py` の golden フェーズと CI でも実行します）。`scripts/run_tests.py` は JUnit 変換を通常の import で読み込みます。
+- jiecc の探索・エラー行の判定・並列数の上限を `scripts/jiecc_common.py` にまとめ、3 つのスクリプトで重複していた実装（`scripts/check_golden.py` だけ少し違っていました）を置き換えました。エラー行の判定は `python scripts/jiecc_common.py --self-test` で確かめます（`scripts/run_tests.py` の golden フェーズで実行するので、CI でも実行されます）。`scripts/run_tests.py` は JUnit 変換を通常の import で読み込みます。
 - `scripts/check_macro_expansion.py` は、`jiecunit.iec` の公開アサーション（`EXPECT_*`・`ASSERT_*`・`FAIL`・`ADD_FAILURE`）がすべて検査の対象か、メッセージ引数を取らないものとして理由付きで載っているかを確かめます。新しいアサーションを検査の一覧に足し忘れると失敗します。一覧にあって定義の無い名前も失敗にします。
 - `scripts/run_tests.py` の `--max-cycles` と README に、jier は 1 秒に 50 サイクル程度なので、既定の 100000 サイクルは約 33 分かかり、止まらない実行は実際には先に `--timeout`（既定 600 秒）で打ち切られることを注記しました。
 - `test/` に、大小比較の FLOAT（REAL）の検証関数と `EXPECT_GT_REAL`・`EXPECT_GT_FLOAT`、NaN との比較（どれも偽）と無限大の比較、`EXPECT_NEAR` の NaN・無限大（Google Test と同じく、同じ符号の無限大は許容誤差 0 でも近く、ほかの無限大は許容誤差が無限大のときだけ近い）・`0.0` と `-0.0`・負の許容誤差のテストを追加しました。
 - `test/test_sys_conv.iec` の `test_lreal_to_string` は、常にスキップしていました（出力の形が PLC メーカーごとに違うため）。jier では、出力の形（値が元に戻る最短の桁数。1e16 以上と 1e-4 未満は指数表記）と、`string_to_lreal` で値が元に戻ることを確かめます。ほかのターゲットではスキップのままです。jier の `string_to_lreal` は小数点の無い指数表記（`lreal_to_string` が出す `1e+16` など）を読めず、エラーにせず 0.0 を返すので、元に戻るテストには小数点の付く値だけを使います。
-- CI のテストジョブは、手元と同じ `python scripts/run_tests.py` を 1 ステップで実行し、jier によるテスト実行とゴールデン出力の比較も必須にしました（これまでは任意で、失敗しても警告だけでした。任意にしてから一度も失敗していません）。CI とローカルで検査の一覧が分かれていたため、JUnit 変換の自己テストが CI で実行されていなかったことへの対処でもあります。ジョブは 30 分で打ち切ります。
+- CI のテストジョブは、手元と同じ `python scripts/run_tests.py` を 1 ステップで実行し、jier によるテスト実行とゴールデン出力の比較も必須にしました（これまでは任意で、失敗しても警告だけでした。任意にしてから一度も失敗していません）。CI とローカルで検査の一覧が分かれていたため、JUnit 変換の自己テスト（`scripts/jiecunit_to_junit.py --self-test`）はこれまで CI で一度も実行されていませんでした（`scripts/run_tests.py` の golden フェーズでしか実行せず、CI は `--compile-only`・`--run-only` を使っていたため）。今は `scripts/run_tests.py` の golden フェーズとして CI でも実行します。ジョブは 30 分で打ち切ります。
 - `src/jiecunit_macros.iec`（`scripts/generate_macros.py` が生成）を 10.6 MB から 0.39 MB にしました。引数が N 個のマクロを、引数をすべて書き出す形（大きさが N の 2 乗に比例）から、先頭の 8 個を処理して残りを N−8 個のマクロに渡す形に変えました。前処理の結果は変わりません（N = 1〜512 のすべての展開と、5 ターゲットのコンパイル結果の XML が一致することを確かめました）。JiecUnit を使うファイルの前処理とコンパイルが 1 回あたり 0.6〜1 秒ほど短くなります。`_JIECUNIT_EXTERN_PROGRAMS_<N>` は無くなり、中身の宣言の並びを `_JIECUNIT_EXTERN_DECLS_<N>` が作ります（どちらも内部のマクロです）。
 
 ## 8.0.0 (2026-11-15)
