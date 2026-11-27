@@ -60,8 +60,11 @@ import subprocess
 import sys
 import tempfile
 
-import jiecc_common
-import jiecunit_to_junit
+# The sibling modules in scripts/ are imported by name; make that work also
+# for "python -m scripts.<name>" and "python -I scripts/<name>.py".
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import jiecc_common  # noqa: E402
+import jiecunit_to_junit  # noqa: E402
 
 _DEFAULT_SUITES = ['test/test.iec', 'samples/sample.iec']
 _DEFAULT_TARGETS = ['OMRON', 'KEYENCE', 'CODESYS', 'MITSUBISHI', 'STD']

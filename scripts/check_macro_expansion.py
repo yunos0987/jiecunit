@@ -44,7 +44,10 @@ import subprocess
 import sys
 import tempfile
 
-import jiecc_common
+# The sibling modules in scripts/ are imported by name; make that work also
+# for "python -m scripts.<name>" and "python -I scripts/<name>.py".
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import jiecc_common  # noqa: E402
 
 _DEF_RE = re.compile(r'^\{#define\s+([A-Za-z_][A-Za-z0-9_]*)_MSG\(([^)]*)\)')
 _TEXT_RE = re.compile(r"\w+_text:=(?:JiecTest_indexedText\(array_text:=)?'([^']*)'")

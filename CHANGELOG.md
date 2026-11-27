@@ -31,7 +31,7 @@
 - jiecc の探索・エラー行の判定・並列数の上限を `scripts/jiecc_common.py` にまとめ、3 つのスクリプトで重複していた実装（`scripts/check_golden.py` だけ少し違っていました）を置き換えました。エラー行の判定は `python scripts/jiecc_common.py --self-test` で確かめます（`scripts/run_tests.py` の golden フェーズと CI でも実行します）。`scripts/run_tests.py` は JUnit 変換を通常の import で読み込みます。
 - `scripts/check_macro_expansion.py` は、`jiecunit.iec` の公開アサーション（`EXPECT_*`・`ASSERT_*`・`FAIL`・`ADD_FAILURE`）がすべて検査の対象か、メッセージ引数を取らないものとして理由付きで載っているかを確かめます。新しいアサーションを検査の一覧に足し忘れると失敗します。一覧にあって定義の無い名前も失敗にします。
 - `scripts/run_tests.py` の `--max-cycles` と README に、jier は 1 秒に 50 サイクル程度なので、既定の 100000 サイクルは約 33 分かかり、止まらない実行は実際には先に `--timeout`（既定 600 秒）で打ち切られることを注記しました。
-- `test/` に、大小比較の FLOAT（REAL）の検証関数と `EXPECT_GT_REAL`・`EXPECT_GT_FLOAT`、NaN との比較（どれも偽）と無限大の比較、`EXPECT_NEAR` の NaN・無限大（Google Test と同じく、同じ符号の無限大は許容誤差 0 でも近く、ほかの無限大は許容誤差が無限大のときだけ近い）・符号付きゼロ・負の許容誤差のテストを追加しました。
+- `test/` に、大小比較の FLOAT（REAL）の検証関数と `EXPECT_GT_REAL`・`EXPECT_GT_FLOAT`、NaN との比較（どれも偽）と無限大の比較、`EXPECT_NEAR` の NaN・無限大（Google Test と同じく、同じ符号の無限大は許容誤差 0 でも近く、ほかの無限大は許容誤差が無限大のときだけ近い）・`0.0` と `-0.0`・負の許容誤差のテストを追加しました。
 
 ## 8.0.0 (2026-11-15)
 
