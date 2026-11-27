@@ -45,42 +45,18 @@ import glob
 import os
 import re
 import shlex
-import shutil
 import subprocess
 import sys
+
+import jiecc_common
 
 _DEFAULT_ARGS = ['--max-cycles', '1000', '-Werror', '-Wundef']
 _ARGS_RE = re.compile(r'^\s*//\s*golden-args:(.*)$')
 _TIME_RE = re.compile(r'\(\d+[a-z]+\)')
 _PATH_RE = re.compile(r'[\w.:/\\-]+\.iec')
 
-# Upper limit (and default) of --jobs; the same limit as scripts/run_tests.py
-# (more concurrent jiecc processes overloaded the OS with antivirus scans).
-_MAX_JOBS = 4
-
-
-def _repo_root():
-    # type: () -> str
-    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-
-def _resolve_jiecc(explicit):
-    # type: (str) -> str
-    candidates = [explicit, os.environ.get('JIECC')]
-    for c in candidates:
-        if c:
-            if os.path.isfile(c):
-                return os.path.abspath(c)
-            if shutil.which(c):
-                return shutil.which(c)
-            print('error: jiecc executable not found at {!r}.'.format(c), file=sys.stderr)
-            sys.exit(2)
-    found = shutil.which('jiecc') or shutil.which('jiecc.exe')
-    if found:
-        return found
-    print('error: jiecc executable not found. Specify it with --jiecc PATH, '
-          'set the JIECC environment variable, or add jiecc to PATH.', file=sys.stderr)
-    sys.exit(2)
+# Upper limit (and default) of --jobs; the same limit as scripts/run_tests.py.
+_MAX_JOBS = jiecc_common.MAX_JOBS
 
 
 def _case_args(path):
@@ -164,8 +140,8 @@ def main():
         print('error: --jobs must be between 1 and {}.'.format(_MAX_JOBS), file=sys.stderr)
         return 2
 
-    root = _repo_root()
-    jiecc = _resolve_jiecc(args.jiecc)
+    root = jiecc_common.repo_root()
+    jiecc = jiecc_common.resolve_jiecc(args.jiecc)
     cases = [os.path.abspath(c) for c in args.cases] or sorted(
         glob.glob(os.path.join(root, 'test', 'golden', '*.iec')))
     if not cases:

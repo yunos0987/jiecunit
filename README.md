@@ -503,14 +503,14 @@ Standardライブラリが追加されます。
 * [srcディレクトリ](./src/)：JiecUnit本体のソースコード。コア機能、テスト実行エンジン、設定ファイルなど。
 * [sysディレクトリ](./sys/)：JiecUnitの動作に必要な補助的コード。型変換ファンクション、コンソール出力、メーカー依存の補助関数など。
 * [testディレクトリ](./test/)：JiecUnit自体の単体テストコード。各種マクロ・内部関数の動作検証用テストファイル（test_jiectest.iec等）を含む。[test/golden](./test/golden/)には、失敗の出力やランナーの挙動（スキップ、タイムアウト、フィクスチャ、再実行など）を、期待する出力（`.out`）と比べるケースを置く。
-* [scriptsディレクトリ](./scripts/)：開発補助スクリプト。マクロ生成（generate_macros.py）、テスト一括実行（run_tests.py）、メッセージ引数省略形と`_MSG`形の展開結果一致・式のテキストの検証（check_macro_expansion.py）、ゴールデン出力の比較（check_golden.py）、JUnit XMLへの変換（jiecunit_to_junit.py）を含む。
+* [scriptsディレクトリ](./scripts/)：開発補助スクリプト。マクロ生成（generate_macros.py）、テスト一括実行（run_tests.py）、メッセージ引数省略形と`_MSG`形の展開結果一致・式のテキストの検証（check_macro_expansion.py）、ゴールデン出力の比較（check_golden.py）、JUnit XMLへの変換（jiecunit_to_junit.py）、これらのスクリプトが共通に使うjieccの探索・エラー行の判定（jiecc_common.py）を含む。
 * checkディレクトリ：手動でコンパイルしたときの出力先（[JiecUnitのテスト方法](#jiecunitのテスト方法)の手順で作る。git の管理外）。
 * [README.md](./README.md)：本ドキュメント。使い方・構成・サポート状況などを記載。
 * [AGENTS.md](./AGENTS.md)：生成AI（AIエージェント）向けのリポジトリ運用ルール。CLAUDE.mdは、これを取り込むだけのファイル。
 * [CONTRIBUTING.md](./CONTRIBUTING.md)：貢献の流れ、コーディング規約（命名規則・フォーマット・テストの書き方など）、バージョン管理の運用ルール。
 * [CHANGELOG.md](./CHANGELOG.md)：変更履歴。
 * [SECURITY.md](./SECURITY.md)：セキュリティポリシー。脆弱性の報告方法。
-* [.githubディレクトリ](./.github/)：GitHub Actionsの設定（workflows/ci.yml）とDependabotの設定。CIのテストジョブはWindows（jiecc.zip）とLinux（jiecc.tgz）の両方で実行し、それぞれ、全スイートのコンパイル（`run_tests.py --compile-only`）とマクロ展開の一致検証（`check_macro_expansion.py`）、JUnit 変換の自己テスト（`jiecunit_to_junit.py --self-test`）を必須とし、jier（`jiecc --run`）によるテスト実行とゴールデン出力の比較は任意とする（失敗しても警告として表示し、ワークフローは失敗させない）。
+* [.githubディレクトリ](./.github/)：GitHub Actionsの設定（workflows/ci.yml）とDependabotの設定。CIのテストジョブはWindows（jiecc.zip）とLinux（jiecc.tgz）の両方で実行し、それぞれ、全スイートのコンパイル（`run_tests.py --compile-only`）とマクロ展開の一致検証（`check_macro_expansion.py`）、JUnit 変換とエラー行の判定の自己テスト（`jiecunit_to_junit.py --self-test`・`jiecc_common.py --self-test`）を必須とし、jier（`jiecc --run`）によるテスト実行とゴールデン出力の比較は任意とする（失敗しても警告として表示し、ワークフローは失敗させない）。
 * [LICENSE](./LICENSE)：ライセンス情報。
 * [VERSION](./VERSION)：バージョン管理用ファイル。
 
@@ -546,7 +546,7 @@ $ jiecc --run test/test.iec -I. -I./sys --max-cycles 100000
 ```
 
 * `jiecc --run`は、`JiecUnitMain`が集計を表示した時点で`halt`を呼んでスキャンを止め、プロセスの終了コードがテスト結果を反映します（全テスト合格なら0、失敗があるか登録時の致命的エラーなら1）。`scripts/run_tests.py`は標準出力の`[ PASSED ]`/`[ FAILED ]`行で判定し、加えて終了コードが0以外なら失敗とします。
-* `--max-cycles`オプションは、集計後に自分で止まるため必須ではありませんが、テストが終わらない場合の上限として付けておくことを勧めます。
+* `--max-cycles`オプションは、集計後に自分で止まるため必須ではありませんが、テストが終わらない場合の上限として付けておくことを勧めます。jierは1秒に50サイクル程度しか実行できないため、100000サイクルは約33分かかります。`scripts/run_tests.py`の`--max-cycles`の既定値（100000）も同じで、止まらない実行は、実際には先に`--timeout`（既定600秒）で打ち切られます。
 
 ベンダIDEへの取り込みを確認する場合は、ターゲットの環境ごとに以下のコマンドを実行し、上述と同じ手順を実行します。
 

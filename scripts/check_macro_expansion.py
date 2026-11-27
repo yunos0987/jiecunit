@@ -11,6 +11,11 @@ checks with the jiecc preprocessor (`jiecc -E`) that:
 so the deprecated _MSG form and the new optional-message form stay equivalent.
 It also verifies that:
 
+  * every public assertion macro (EXPECT_*, ASSERT_*, FAIL, ADD_FAILURE) of
+    jiecunit.iec is checked: it has a NAME_MSG alias, is listed in
+    _NO_MSG_ALIAS_MACROS, or is listed in _NO_MESSAGE_MACROS (it takes no
+    message argument), so a new macro cannot be left out unnoticed,
+
   * the expansion reports the call site's own source line (via __LINE__),
     not some other line,
   * the expansion passes the source text of each value argument, in order
@@ -38,6 +43,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+import jiecc_common
 
 _DEF_RE = re.compile(r'^\{#define\s+([A-Za-z_][A-Za-z0-9_]*)_MSG\(([^)]*)\)')
 _TEXT_RE = re.compile(r"\w+_text:=(?:JiecTest_indexedText\(array_text:=)?'([^']*)'")
@@ -118,6 +125,16 @@ _NO_MSG_ALIAS_MACROS = [
     ('ASSERT_EQ_ARRAY_DT', 3, 2),
     ('ASSERT_EQ_ARRAY_STRING', 3, 2),
 ]
+# Public assertion macros that take no message argument, so they are neither
+# a NAME / NAME_MSG pair nor in _NO_MSG_ALIAS_MACROS: (name, reason).
+_NO_MESSAGE_MACROS = [
+    ('EXPECT_FATAL_FAILURE', 'its second argument is the expected text of the failure'),
+    ('EXPECT_NONFATAL_FAILURE', 'its second argument is the expected text of the failure'),
+]
+# The public assertion macros of jiecunit.iec; each must be checked above or
+# listed in _NO_MESSAGE_MACROS (see _check_registration).
+_PUBLIC_ASSERTION_RE = re.compile(r'^\{#define\s+((?:EXPECT|ASSERT)_[A-Z0-9_]*|FAIL|ADD_FAILURE)\(')
+
 _MESSAGE = "'a, b (c)'"
 _VALUES = ['v1', 'v2', 'v3', 'v4']
 
@@ -159,43 +176,6 @@ _EMPTY_CASES = [
 _COMPILE_CONTROL = "EXPECT_FALSE(b)"
 
 
-def _repo_root():
-    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-
-def _is_executable_path(path):
-    return os.path.isfile(path) or shutil.which(path) is not None
-
-
-def _resolve_jiecc(explicit):
-    if explicit:
-        if _is_executable_path(explicit):
-            return explicit
-        print(
-            'error: jiecc executable not found at {!r} '
-            '(from --jiecc).'.format(explicit),
-            file=sys.stderr)
-        sys.exit(2)
-    from_env = os.environ.get('JIECC')
-    if from_env:
-        if _is_executable_path(from_env):
-            return from_env
-        print(
-            'error: jiecc executable not found at {!r} '
-            '(from the JIECC environment variable).'.format(from_env),
-            file=sys.stderr)
-        sys.exit(2)
-    found = shutil.which('jiecc') or shutil.which('jiecc.exe')
-    if found:
-        return found
-    print(
-        'error: jiecc executable not found. '
-        'Specify it with --jiecc PATH, set the JIECC environment variable, '
-        'or add jiecc to PATH.',
-        file=sys.stderr)
-    sys.exit(2)
-
-
 def _collect_pairs(header):
     pairs = []
     with open(header, encoding='utf-8') as f:
@@ -206,6 +186,32 @@ def _collect_pairs(header):
                 params = [p.strip() for p in m.group(2).split(',') if p.strip()]
                 pairs.append((name, len(params) - 1))
     return pairs
+
+
+def _check_registration(header, pairs):
+    """Return the problems of the lists of checked macros: a public assertion
+    macro of jiecunit.iec that no list covers (it would not be checked at
+    all), and a listed name that jiecunit.iec does not define."""
+    defined = set()
+    with open(header, encoding='utf-8') as f:
+        for line in f:
+            m = _PUBLIC_ASSERTION_RE.match(line)
+            if m:
+                defined.add(m.group(1))
+    paired = {name for name, _ in pairs}
+    paired |= {name + '_MSG' for name in paired}
+    listed = {entry[0] for entry in _NO_MSG_ALIAS_MACROS}
+    no_message = {name for name, _ in _NO_MESSAGE_MACROS}
+    problems = []
+    for name in sorted(defined - paired - listed - no_message):
+        problems.append(
+            '{}: public assertion macro is not checked; add it to _NO_MSG_ALIAS_MACROS '
+            '(or to _NO_MESSAGE_MACROS if it takes no message argument)'.format(name))
+    for name in sorted((listed | no_message) - defined):
+        problems.append('{}: listed in this script but not defined in jiecunit.iec'.format(name))
+    for name in sorted((listed | no_message) & paired):
+        problems.append('{}: has a _MSG alias, so it must not be listed in this script'.format(name))
+    return problems
 
 
 def _probe_source(pairs, negatives):
@@ -358,14 +364,19 @@ def main():
                              'Falls back to the JIECC environment variable, '
                              'then to jiecc/jiecc.exe on PATH.')
     args = parser.parse_args()
-    jiecc = _resolve_jiecc(args.jiecc)
-    root = _repo_root()
+    jiecc = jiecc_common.resolve_jiecc(args.jiecc)
+    root = jiecc_common.repo_root()
     header = os.path.join(root, 'jiecunit.iec')
 
     pairs = _collect_pairs(header)
     if not pairs:
         print('error: no NAME_MSG macro pairs found in jiecunit.iec', file=sys.stderr)
         return 2
+    registration_problems = _check_registration(header, pairs)
+    if registration_problems:
+        for problem in registration_problems:
+            print('FAIL (registration) ' + problem)
+        return 1
 
     probe_text, expr_line_of_key = _probe_source(pairs, _EXCESS_CASES)
 
@@ -507,6 +518,8 @@ def main():
                   '{} skipped.'.format(verified, total_neg, skipped))
         return 1
 
+    print('OK: every public assertion macro is checked or listed as taking no message '
+          '({} without a message).'.format(len(_NO_MESSAGE_MACROS)))
     print('OK: {} macro pairs verified (optional message == _MSG form).'.format(len(pairs)))
     print('OK: {} expansions pass the source texts in argument order '
           '({} macros without a _MSG alias).'.format(text_checked, len(_NO_MSG_ALIAS_MACROS)))

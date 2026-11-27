@@ -15,6 +15,8 @@
 - `scripts/run_tests.py --targets ,` のように対象を空にすると、何もコンパイルせずに `All checks passed.` と出していました。使い方の誤り（終了コード 2）にしました。タイムアウトの後に JUnit XML を書けなかったことも、詳細に含めます。
 - `scripts/jiecunit_to_junit.py` は、読めない入力ファイルを渡すとトレースバックで終わっていました。メッセージを出して終了コード 2 を返します。
 - `scripts/check_macro_expansion.py` は、jiecc の出力をロケールの文字コード（Windows では cp932）で読んでいました。UTF-8 で読みます。
+- `scripts/run_tests.py` は、出力のどこかに ` error: ` があればエラーとみなしていたため、失敗のメッセージにその文字列を含むテストを、エラーとして失敗にしていました。jiecc のエラー行（`<ファイル>:<行>.<列>: error: ...`、ファイルの無いエラーの `:0.0: error: ...`、引数の誤りの `jiecc.exe: error: ...`）だけをエラーとみなします。
+- `scripts/run_tests.py` は、相対パスの `--jiecc`（または `JIECC`）を、リポジトリのルート以外から実行したときに見つけられず、トレースバックで終わっていました（jiecc をリポジトリのルートで起動するため）。絶対パスにしてから jiecc を起動します。
 
 ### その他 / Other
 
@@ -26,6 +28,9 @@
 - `scripts/generate_macros.py` の docstring とコメントの古いマクロ名（`_JIEC_STR_*`・`_JIEC_BIND_*`）を直し、`--max` を上げても `src/jiecunit_config.iec` の上限（512）は変わらないことを書きました。`src/jiecunit_macros.iec` を作り直しました（コメント 1 行）。
 - `test/` で、KEYENCE でも生成される TIME の大小比較を、KEYENCE のコンパイルでも確かめます。`EXPECT_NEAR` の負の許容誤差の扱いを、実装と逆のコメントとコメントアウトされた行から、失敗することを確かめるテストに置き換えました。書きかけの TODO コメントを削除しました。`jiec_time_remainder` の 0 の単位のテストを追加しました。
 - doc をそろえました。検証関数の `die` に `Default: true` を書き（eq・ne・大小比較・`JiecTest_endFailure`）、`JiecTest_validateSTR_CONTAINS` の `haystack_text`・`needle_text` を「The source text of ...」にしました。MITSUBISHI の `time_to_literal` の `TODO` を、定義しない理由の説明に置き換えました。`sys/sys.iec` の `_PROLOGUE_OF_FUNCTION_` の字下げをタブにしました。
+- jiecc の探索・エラー行の判定・並列数の上限を `scripts/jiecc_common.py` にまとめ、3 つのスクリプトで重複していた実装（`scripts/check_golden.py` だけ少し違っていました）を置き換えました。エラー行の判定は `python scripts/jiecc_common.py --self-test` で確かめます（`scripts/run_tests.py` の golden フェーズと CI でも実行します）。`scripts/run_tests.py` は JUnit 変換を通常の import で読み込みます。
+- `scripts/check_macro_expansion.py` は、`jiecunit.iec` の公開アサーション（`EXPECT_*`・`ASSERT_*`・`FAIL`・`ADD_FAILURE`）がすべて検査の対象か、メッセージ引数を取らないものとして理由付きで載っているかを確かめます。新しいアサーションを検査の一覧に足し忘れると失敗します。一覧にあって定義の無い名前も失敗にします。
+- `scripts/run_tests.py` の `--max-cycles` と README に、jier は 1 秒に 50 サイクル程度なので、既定の 100000 サイクルは約 33 分かかり、止まらない実行は実際には先に `--timeout`（既定 600 秒）で打ち切られることを注記しました。
 
 ## 8.0.0 (2026-11-15)
 
