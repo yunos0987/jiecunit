@@ -526,7 +526,7 @@
 {#define _STRINGIFY_N(n, ...) _STRINGIFY_@@n(__VA_ARGS__)}
 {#define _STRINGIFY_(...) _STRINGIFY_N(__VA_ARGC__, __VA_ARGS__)}
 
-// Bind N programs to JiecUnitTask: _JIEC_BIND_N(a1,...,aN) -> program a1 with JiecUnitTask; ...
+// Bind N programs to JiecUnitTask: _JIECUNIT_TASK_BIND_N(a1,...,aN) -> program a1 with JiecUnitTask; ...
 {#define _JIECUNIT_TASK_BIND_1(a1) program a1 with JiecUnitTask: a1();}
 {#define _JIECUNIT_TASK_BIND_2(a1, a2) program a1 with JiecUnitTask: a1(); program a2 with JiecUnitTask: a2();}
 {#define _JIECUNIT_TASK_BIND_3(a1, a2, a3) program a1 with JiecUnitTask: a1(); program a2 with JiecUnitTask: a2(); program a3 with JiecUnitTask: a3();}

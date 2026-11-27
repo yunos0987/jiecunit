@@ -160,6 +160,12 @@ function jiec_time_remainder: time
 		chunk_count: dint;
 	end
 	remaining := value;
+	// A unit that is not positive would never reduce remaining (an endless
+	// loop); give the value back unchanged instead.
+	if unit <= time#0s then
+		jiec_time_remainder := remaining;
+		return;
+	end_if;
 	while remaining >= unit do
 		chunk := unit;
 		chunk_count := 1;

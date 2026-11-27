@@ -101,4 +101,6 @@ TEST_S(test_time_to_literal)
 	EXPECT_TRUE(time#999ms = jiec_time_remainder(time#999ms, time#1s));
 	EXPECT_TRUE(time#0s = jiec_time_remainder(time#1s, time#1s));
 	EXPECT_TRUE(time#12h = jiec_time_remainder(time#36500d12h, time#1d));
+	// Fact: jiec_time_remainder gives the value back for a unit that is not positive (no endless loop).
+	EXPECT_TRUE(time#5s = jiec_time_remainder(time#5s, time#0s));
 END_TEST_S

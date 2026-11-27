@@ -3,19 +3,22 @@
 """Generate jiecunit_macros.iec — N-arity helpers for _JIEC_TESTNAMES_LIST_.
 
 Generates:
-  _STRINGIFY_N(a1,...,aN)            -> @a1, @a2, ..., @aN   (string-ify N identifiers)
-  _JIEC_BIND_N(a1,...,aN)            -> program a1 with JiecUnitTask; ... (N task bindings)
-  _JIECUNIT_EXTERN_PROGRAMS_N(...)   -> extern program a1 end; ... end (N extern declarations)
+  _STRINGIFY_N(a1,...,aN)                -> @a1, @a2, ..., @aN   (string-ify N identifiers)
+  _JIECUNIT_TASK_BIND_N(a1,...,aN)       -> program a1 with JiecUnitTask: a1(); ... (N task bindings)
+  _JIECUNIT_EXTERN_PROGRAMS_N(a1,...,aN) -> extern program a1 end; ... end (N extern declarations)
 
 Dispatchers:
-  _JIEC_STR_(...)               -> _JIEC_STR_N(N, ...)
-  _JIEC_BIND_(...)              -> _JIEC_BIND_N(N, ...)
-  _JIECUNIT_EXTERN_PROGRAMS(...)-> _JIECUNIT_EXTERN_PROGRAMS_N(N, ...)
+  _STRINGIFY_(...)                     -> _STRINGIFY_N(N, ...)
+  _JIECUNIT_TASK_BIND_(...)            -> _JIECUNIT_TASK_BIND_N(N, ...)
+  _JIECUNIT_EXTERN_PROGRAMS(n, ...)    -> _JIECUNIT_EXTERN_PROGRAMS_N(n, ...)
 
 Usage:
   python scripts/generate_macros.py [--max N]  (default: 512)
-  python scripts/generate_macros.py --max 1024
 Output: src/jiecunit_macros.iec
+
+The maximum number of tests is also checked in src/jiecunit_config.iec
+({#if MAX_TESTS > 512}); generating with a larger --max does not raise the
+limit unless that check and its message are updated too.
 """
 import argparse
 import os
@@ -52,7 +55,7 @@ def generate(max_n):
     # type: (int) -> str
     lines = [_HEADER]
 
-    # --- _JIEC_STR_N ---
+    # --- _STRINGIFY_N ---
     lines.append(f"// Stringify N identifiers: {_STRINGIFY_MACRO_NAME}_N(a1,...,aN) -> @a1, @a2, ..., @aN")
     for n in range(1, max_n + 1):
         params = _params(n)
@@ -60,21 +63,21 @@ def generate(max_n):
         lines.append('{' + '#define {}_{}({}) {}'.format(_STRINGIFY_MACRO_NAME, n, params, values) + '}')
     lines.append('')
 
-    # --- _JIEC_STR_ dispatcher ---
+    # --- _STRINGIFY_ dispatcher ---
     lines.append(f"{{#define {_STRINGIFY_MACRO_NAME}_N(n, ...) {_STRINGIFY_MACRO_NAME}_@@n(__VA_ARGS__)}}")
     lines.append(f"{{#define {_STRINGIFY_MACRO_NAME}_(...) {_STRINGIFY_MACRO_NAME}_N(__VA_ARGC__, __VA_ARGS__)}}")
     lines.append('')
 
-    # --- _JIEC_BIND_N ---
-    lines.append("// Bind N programs to {}: _JIEC_BIND_N(a1,...,aN) -> program a1 with {}; ...".format(
-        TASK_NAME, TASK_NAME))
+    # --- _JIECUNIT_TASK_BIND_N ---
+    lines.append("// Bind N programs to {}: {}_N(a1,...,aN) -> program a1 with {}; ...".format(
+        TASK_NAME, _TASK_BIND_MACRO_NAME, TASK_NAME))
     for n in range(1, max_n + 1):
         params = _params(n)
         bindings = ' '.join('program a{} with {}: a{}();'.format(i + 1, TASK_NAME, i + 1) for i in range(n))
         lines.append('{' + '#define {}_{}({}) {}'.format(_TASK_BIND_MACRO_NAME, n, params, bindings) + '}')
     lines.append('')
 
-    # --- _JIEC_BIND_ dispatcher ---
+    # --- _JIECUNIT_TASK_BIND_ dispatcher ---
     lines.append(f"{{#define {_TASK_BIND_MACRO_NAME}_N(n, ...) {_TASK_BIND_MACRO_NAME}_@@n(__VA_ARGS__)}}")
     lines.append(f"{{#define {_TASK_BIND_MACRO_NAME}_(...) {_TASK_BIND_MACRO_NAME}_N(__VA_ARGC__, __VA_ARGS__)}}")
     lines.append('')

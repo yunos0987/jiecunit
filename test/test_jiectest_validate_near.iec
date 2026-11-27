@@ -81,8 +81,8 @@ TEST_S(test_near_macros)
 	// Test with large tolerances
 	EXPECT_NEAR(100.0, 150.0, 100.0);
 	
-	// Test with negative tolerances (absolute value should be used)
-	//EXPECT_NEAR(5.0, 5.1, -0.2);
+	// Test with a negative tolerance: it is rejected (the check fails)
+	EXPECT_NONFATAL_FAILURE(EXPECT_NEAR(5.0, 5.1, -0.2), 'must not be negative');
 	
 	// Test symmetry: NEAR(a,b,tol) should equal NEAR(b,a,tol)
 	EXPECT_NEAR(7.5, 7.3, 0.5);
