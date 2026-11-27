@@ -62,7 +62,7 @@ pragma, so the doc text in the macro bodies does not name the datatype.
 @input lval The left-hand side value.$n$
 @input rval The right-hand side value.$n$
 @input message The failure message.$n$
-@input die Whether to abort the test on failure.$n$
+@input die Whether to abort the test on failure. Default: true$n$
 @input file The source file name.$n$
 @input line The line number.$n$
 @input lval_text The source text of the first value (optional).$n$

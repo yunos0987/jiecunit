@@ -65,7 +65,7 @@
 
 {#define _PROLOGUE_OF_FUNCTION_()
 	_PROLOGUE_OF_FUNCTION_FOR_SYS_();
-    _DEFINE_SYS_IN_POU_();
+	_DEFINE_SYS_IN_POU_();
 }
 
 {#define inc(v) v := (v) + 1}

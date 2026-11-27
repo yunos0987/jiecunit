@@ -278,7 +278,7 @@ count and as a fatal (die) or non-fatal failure of the active test. While
 failures are captured, it is counted only as a captured failure.
 @inout self The JiecTest_t structure.
 @input message The failure message (optional).
-@input die Whether the failure aborts the test.
+@input die Whether the failure aborts the test. Default: true
 @return Always returns true.}*)
 function JiecTest_endFailure
 	_PROLOGUE_OF_FUNCTION_()

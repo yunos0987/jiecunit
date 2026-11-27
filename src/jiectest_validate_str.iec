@@ -31,9 +31,9 @@ function JiecTest_validateSTR_CONTAINS: bool
 		file: string[FILENAME_MAX_SIZE];
 		(*{doc The line number.}*)
 		line: dint;
-		(*{doc The source shown of the string (optional).}*)
+		(*{doc The source text of the string (optional).}*)
 		haystack_text: string[EXPRESSION_MAX_SIZE] := '';
-		(*{doc The source shown of the substring (optional).}*)
+		(*{doc The source text of the substring (optional).}*)
 		needle_text: string[EXPRESSION_MAX_SIZE] := '';
 	end
 	var_temp

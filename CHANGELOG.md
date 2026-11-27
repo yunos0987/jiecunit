@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 互換性に影響する変更 / Breaking changes
+
+- `sys/sys_conv.iec` から、どこからも使われていなかった定義を削除しました。KEYENCE の `int_to_word`・`uint_to_word`・`word_to_int`・`word_to_uint`・`dint_to_dword`・`udint_to_dword`・`dword_to_dint`・`dword_to_udint` と、KEYENCE・MITSUBISHI の `date_to_string`・`tod_to_string`・`dt_to_string`（`'Unsupported'` を返すだけ。この 2 ターゲットでは DATE/TOD/DT の検証関数を生成しないので、展開されることはありませんでした）です。JiecUnit の外でこれらを使っていた場合は、未定義になります。
+
 ### 不具合の修正 / Bug fixes
 
 - `Console_initialize`・`Console_print` が、doc（`Always returns true.`）に反して false を返していました。true を返します。
@@ -21,6 +25,7 @@
 - `src/jiecunit_core.iec` の中身の無い `{#if}`/`{#endif}` 14 組を削除し、`_VALIDATE_{LT,LE,GE,GT}_DT_MSG` の仮引数名をほかのマクロとそろえました。`jiecunit.iec` の `EXPECT_STR_CONTAINS` のコメントを定義の直前へ移しました。
 - `scripts/generate_macros.py` の docstring とコメントの古いマクロ名（`_JIEC_STR_*`・`_JIEC_BIND_*`）を直し、`--max` を上げても `src/jiecunit_config.iec` の上限（512）は変わらないことを書きました。`src/jiecunit_macros.iec` を作り直しました（コメント 1 行）。
 - `test/` で、KEYENCE でも生成される TIME の大小比較を、KEYENCE のコンパイルでも確かめます。`EXPECT_NEAR` の負の許容誤差の扱いを、実装と逆のコメントとコメントアウトされた行から、失敗することを確かめるテストに置き換えました。書きかけの TODO コメントを削除しました。`jiec_time_remainder` の 0 の単位のテストを追加しました。
+- doc をそろえました。検証関数の `die` に `Default: true` を書き（eq・ne・大小比較・`JiecTest_endFailure`）、`JiecTest_validateSTR_CONTAINS` の `haystack_text`・`needle_text` を「The source text of ...」にしました。MITSUBISHI の `time_to_literal` の `TODO` を、定義しない理由の説明に置き換えました。`sys/sys.iec` の `_PROLOGUE_OF_FUNCTION_` の字下げをタブにしました。
 
 ## 8.0.0 (2026-11-15)
 
