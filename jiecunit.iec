@@ -958,8 +958,6 @@
 {#define ASSERT_EQ_ARRAY_DT(expected, actual, n, ...)    _VALIDATE_EQ_ARRAY_(_VALIDATE_EQ_DT_MSG, true, expected, actual, n, _JIECUNIT_OPTMSG_N(__VA_ARGC__, 3, 4, __VA_ARGS__), _JIECUNIT_TEXT(@expected), _JIECUNIT_TEXT(@actual))}
 {#define ASSERT_EQ_ARRAY_STRING(expected, actual, n, ...) _VALIDATE_EQ_ARRAY_(_VALIDATE_EQ_STRING_MSG, true, expected, actual, n, _JIECUNIT_OPTMSG_N(__VA_ARGC__, 3, 4, __VA_ARGS__), _JIECUNIT_TEXT(@expected), _JIECUNIT_TEXT(@actual))}
 
-// Substring: EXPECT_STR_CONTAINS(haystack, needle) checks that the string
-// haystack contains needle (an empty needle is contained in every string).
 // Arrays of REAL / LREAL with a tolerance: EXPECT_NEAR_ARRAY(expected, actual,
 // n, abs_error) checks each pair of elements as EXPECT_NEAR does,
 // EXPECT_FLOAT_EQ_ARRAY (REAL) and EXPECT_DOUBLE_EQ_ARRAY (LREAL) as
@@ -972,6 +970,8 @@
 {#define EXPECT_DOUBLE_EQ_ARRAY(expected, actual, n, ...) _VALIDATE_EQ_ARRAY_(_VALIDATE_DOUBLE_EQ_MSG, false, expected, actual, n, _JIECUNIT_OPTMSG_N(__VA_ARGC__, 3, 4, __VA_ARGS__), _JIECUNIT_TEXT(@expected), _JIECUNIT_TEXT(@actual))}
 {#define ASSERT_DOUBLE_EQ_ARRAY(expected, actual, n, ...) _VALIDATE_EQ_ARRAY_(_VALIDATE_DOUBLE_EQ_MSG, true, expected, actual, n, _JIECUNIT_OPTMSG_N(__VA_ARGC__, 3, 4, __VA_ARGS__), _JIECUNIT_TEXT(@expected), _JIECUNIT_TEXT(@actual))}
 
+// Substring: EXPECT_STR_CONTAINS(haystack, needle) checks that the string
+// haystack contains needle (an empty needle is contained in every string).
 {#define EXPECT_STR_CONTAINS(haystack, needle, ...)    _VALIDATE_STR_CONTAINS_MSG(false, haystack, needle, _JIECUNIT_OPTMSG_N(__VA_ARGC__, 2, 3, __VA_ARGS__), _JIECUNIT_TEXT(@haystack), _JIECUNIT_TEXT(@needle))}
 {#define ASSERT_STR_CONTAINS(haystack, needle, ...)    _VALIDATE_STR_CONTAINS_MSG(true, haystack, needle, _JIECUNIT_OPTMSG_N(__VA_ARGC__, 2, 3, __VA_ARGS__), _JIECUNIT_TEXT(@haystack), _JIECUNIT_TEXT(@needle))}
 

@@ -135,9 +135,9 @@ END_TEST_S
 |---|---|
 | `EXPECT_TRUE(c)` / `EXPECT_FALSE(c)` | 条件が真／偽 |
 | `EXPECT_EQ_<T>(expected, actual)` / `EXPECT_NE_<T>` | 等しい／等しくない |
-| `EXPECT_LT_<T>(a, b)` / `LE` / `GE` / `GT` | 大小 |
+| `EXPECT_LT_<T>(a, b)` / `LE` / `GE` / `GT` | 大小（`BOOL` とビット列の型を除く） |
 | `EXPECT_NEAR(a, b, abs_error)` | 差の絶対値が `abs_error` 以下 |
-| `EXPECT_NEAR_REL(a, b, rel_error)` | 差の絶対値が `rel_error * max(abs(a), abs(b))` 以下 |
+| `EXPECT_NEAR_REL(a, b, rel_error)` | 差の絶対値が `rel_error * max(abs(a), abs(b))` 以下（`EXPECT_NEAR(a, b, rel_error * max(abs(a), abs(b)))` と同じ。無限大の扱いも同じ） |
 | `EXPECT_DOUBLE_EQ(a, b)` / `EXPECT_FLOAT_EQ(a, b)` | LREAL／REAL として 4 ULP 以内（Google Test と同じ） |
 | `EXPECT_EQ_ARRAY_<T>(expected, actual, n)` | 配列の添字 0 から n - 1 が等しい。最初に違う要素を報告します |
 | `EXPECT_NEAR_ARRAY(expected, actual, n, abs_error)` | 配列の各要素が `EXPECT_NEAR` を満たす |
@@ -150,7 +150,7 @@ END_TEST_S
 | `HAS_FATAL_FAILURE()` / `HAS_NONFATAL_FAILURE()` / `HAS_FAILURE()` | 実行中のテストに失敗があったか |
 
 * 表の `EXPECT_` で始まるものは、`EXPECT_FATAL_FAILURE` / `EXPECT_NONFATAL_FAILURE` を除き、`ASSERT_` でも書けます（`FAIL` / `ADD_FAILURE` / `HAS_*` は表のとおりです）。ターゲットごとに使える型は、[ターゲットごとのアサーションの対応](#ターゲットごとのアサーションの対応)を参照してください。
-* `<T>` は `SINT` `INT` `DINT` `LINT` `USINT` `UINT` `UDINT` `ULINT` `INT32` `INT64` `UINT32` `UINT64` `REAL` `FLOAT` `LREAL` `DOUBLE` `BOOL` `BYTE` `WORD` `DWORD` `LWORD` `BIT32` `BIT64` `TIME` `DATE` `TOD` `DT` `STRING` です。整数とビット列は 32bit か 64bit の型に広げて比べます。`REAL` / `FLOAT` は REAL のまま、`LREAL` / `DOUBLE` は LREAL で比べます（どちらも厳密な比較です。丸め誤差を許すときは `EXPECT_FLOAT_EQ` / `EXPECT_DOUBLE_EQ` か `EXPECT_NEAR` を使います）。
+* `<T>` は `SINT` `INT` `DINT` `LINT` `USINT` `UINT` `UDINT` `ULINT` `INT32` `INT64` `UINT32` `UINT64` `REAL` `FLOAT` `LREAL` `DOUBLE` `BOOL` `BYTE` `WORD` `DWORD` `LWORD` `BIT32` `BIT64` `TIME` `DATE` `TOD` `DT` `STRING` です（`LT` / `LE` / `GE` / `GT` には `BOOL` `BYTE` `WORD` `DWORD` `LWORD` `BIT32` `BIT64` はありません）。整数とビット列は 32bit か 64bit の型に広げて比べます。`REAL` / `FLOAT` は REAL のまま、`LREAL` / `DOUBLE` は LREAL で比べます（どちらも厳密な比較です。丸め誤差を許すときは `EXPECT_FLOAT_EQ` / `EXPECT_DOUBLE_EQ` か `EXPECT_NEAR` を使います）。
 * `TIME` の値は、時間リテラルの形（`T#1h30m5s250ms`、1 ms 未満は `T#250.123456ms` のように小数）で表示します。
 * `EXPECT_EQ_ARRAY_<T>` の配列は添字 0 から始まる必要があり、`n` は配列の長さ以下にします。`n` と配列の式は何度も評価されるので、副作用のない式にしてください。
 
@@ -209,7 +209,7 @@ level after filling
 * ファイル名は jiecc に渡したパスがそのまま入るので、jiecc は相対パス（例: `jiecc samples/sample.iec ...`）で呼んでください。ファイル名は `FILENAME_MAX_SIZE`（既定 128）文字までです。
 * 式のテキストの長さは `EXPRESSION_MAX_SIZE`（既定は `STRING_MAX_SIZE`）文字までです。式のテキストは文字列リテラルとして渡すので、これより長い式を書くと、Sysmac Studio では「文字列リテラルが長すぎます」というビルドエラーになります（`EXPRESSION_MAX_SIZE` を小さくするときは注意してください。jier は検査しません）。PLC のメモリやスキャン時間を減らしたいとき、または長い式が文字列の長さの制限に掛かるときは、`JIECUNIT_NO_EXPRESSION_TEXT` を定義すると、式のテキストを渡さず値だけを出します。
 * 所要時間は、時計のあるターゲット（OMRON・KEYENCE）では `(123us)`、それ以外（jier・CODESYS・三菱）では `(n/a)` です。
-* コンソール（`g_console`）の行バッファ（`CONSOLE_MAX_ROWS` 行）が一巡したときは、最後に `[ WARNING] The console buffer is full ...` と出します。古い行が上書きされている可能性があります。
+* コンソール（`g_console`）の行バッファ（`CONSOLE_MAX_ROWS` 行）が一巡したときは、最後に `[ WARNING] The console buffer is full ...` と出します。古い行が上書きされている可能性があります（すべての行を標準出力に出す jier では、`JIECUNIT_JIER_CONSOLE_WARNING` を定義したときだけ出します）。
 
 ### サイクル数の上限
 
@@ -280,7 +280,8 @@ PLC の `g_console` の行を古い順に書き出したテキストも変換で
 * `EXPECT_FATAL_FAILURE` の文は、ヘルパーの呼び出しにしてください（文に直接 `ASSERT_*` を書くとテストから戻ってしまい、次のサイクルの始めにその旨の失敗になります）。
 * 結果の行の見出しは 8 文字幅（`[ RUN    ]`、`[     OK ]`、`[========]`）で、Google Test の 10 文字幅（`[ RUN      ]`）と違います。集計の文面も違います（`[ FAILED ] N tests, listed below.`）。Google Test の出力用の正規表現は、そのままでは合いません。
 * `SCOPED_TRACE(text, stmt)` は、対象の文を引数に取ります（Google Test はスコープの終わりまで有効です）。見出しは `Google Test trace:` ではなく `JiecUnit trace:` です。
-* `EXPECT_NEAR_REL`（相対誤差）は JiecUnit のアサーションで、Google Test にはありません。無限大は、同じ無限大のほかには近いとみなしません。
+* `EXPECT_NEAR_REL`（相対誤差）は JiecUnit のアサーションで、Google Test にはありません。`EXPECT_NEAR(a, b, rel_error * max(abs(a), abs(b)))` と同じ判定です（Google Test で相対誤差を書くときの形です）。そのため、値の片方が無限大なら許容値も無限大になり、`EXPECT_NEAR_REL(inf, 1.0, 0.1)` は成功します（`rel_error` が 0 なら、許容値は 0 × 無限大で NaN になり、失敗します）。
+* 許容誤差（`abs_error`・`rel_error`）に NaN を渡したときの結果は、実装依存です（規定しません）。負の許容誤差は、失敗にして `The absolute error must not be negative` などと表示します（Google Test は、同符号の無限大どうしなら成功にします）。
 * フィルタ、`DISABLED_`、シャッフル、繰り返し、パラメータ化テスト、モックはありません。
 
 ### 7.x からの移行
@@ -324,7 +325,7 @@ JiecUnitのサンプル単体テストを実行するには、以下の環境が
   * Jiecc 9.4.0の動作環境はWindows 10（1903以降）、およびLinux（WSL）Ubuntu 22.04.5 LTS以降です。
   * `jiecc --run`（jierインタプリタによる直接実行）や`scripts/run_tests.py`も、Jiecc 9.4.0以降を使用します。
   * JiecUnitは、Jiecc 9.4.0未満では`{#error}`でコンパイルを止めます。
-  * Jiecc 9.4.0と9.6.0で、`scripts/run_tests.py`のすべての検査が通ることを確認しています。
+  * Jiecc 9.8.0で、`scripts/run_tests.py`のすべての検査が通ることを確認しています（WindowsとLinux）。Jiecc 9.4.0と9.6.0では、ゴールデン出力の比較（`test/golden`）の2件だけが一致しません。期待値はJiecc 9.8.0の出力で、Jiecc 9.8.0のjiepp 1.6.0から、インクルードされたファイルの診断の前に`In file included from`の行が付き、ファイル名がインクルードパスを含む形になったためです。
 * [Sysmac Studio](https://www.fa.omron.co.jp/products/family/3077/download/software.html)（試用期間制限あり）、[KV Studio](https://www.keyence.co.jp/support/user/controls/installer/)（試用回数制限あり）、または[CODESYS](https://content.helpme-codesys.com/en/CODESYS%20Installer/_inst_start_page.html)
   * いずれも同梱シミュレータでテスト可能。必要に応じてPLC本体もご用意ください。
   * `jiecc --run`による直接実行のみで検証する場合は、ベンダIDEは不要です。
@@ -498,19 +499,19 @@ Standardライブラリが追加されます。
 ### リポジトリ構成
 
 * [jiecunit.iec](./jiecunit.iec)：JiecUnitユーザが使用すべき公開API。テスト記述用のマクロや関数群を定義。
-* [docsディレクトリ](./docs/)：補助資料（各種画像、説明図、メーカー別手順、技術資料など）を格納。
+* [docsディレクトリ](./docs/)：本ドキュメントで使う画像（ロゴ、各メーカーのツールの画面）を格納。
 * [samplesディレクトリ](./samples/)：JiecUnitの使い方サンプル。テスト対象POU（sample_pous.iec）とテストコード（sample.iec）を含む。
 * [srcディレクトリ](./src/)：JiecUnit本体のソースコード。コア機能、テスト実行エンジン、設定ファイルなど。
 * [sysディレクトリ](./sys/)：JiecUnitの動作に必要な補助的コード。型変換ファンクション、コンソール出力、メーカー依存の補助関数など。
 * [testディレクトリ](./test/)：JiecUnit自体の単体テストコード。各種マクロ・内部関数の動作検証用テストファイル（test_jiectest.iec等）を含む。[test/golden](./test/golden/)には、失敗の出力やランナーの挙動（スキップ、タイムアウト、フィクスチャ、再実行など）を、期待する出力（`.out`）と比べるケースを置く。
-* [scriptsディレクトリ](./scripts/)：開発補助スクリプト。マクロ生成（generate_macros.py）、テスト一括実行（run_tests.py）、メッセージ引数省略形と`_MSG`形の展開結果一致・式のテキストの検証（check_macro_expansion.py）、ゴールデン出力の比較（check_golden.py）、JUnit XMLへの変換（jiecunit_to_junit.py）を含む。
-* [checkディレクトリ](./check/)：テスト結果（XMLファイル等）の出力先。テスト実行時に生成される成果物を格納。
+* [scriptsディレクトリ](./scripts/)：開発補助スクリプト。マクロ生成（generate_macros.py）、テスト一括実行（run_tests.py）、メッセージ引数省略形と`_MSG`形の展開結果一致・式のテキストの検証（check_macro_expansion.py）、ゴールデン出力の比較（check_golden.py）、JUnit XMLへの変換（jiecunit_to_junit.py）、これらのスクリプトが共通に使うjieccの探索・エラー行の判定（jiecc_common.py）を含む。
+* checkディレクトリ：手動でコンパイルしたときの出力先（[JiecUnitのテスト方法](#jiecunitのテスト方法)の手順で作る。git の管理外）。
 * [README.md](./README.md)：本ドキュメント。使い方・構成・サポート状況などを記載。
 * [AGENTS.md](./AGENTS.md)：生成AI（AIエージェント）向けのリポジトリ運用ルール。CLAUDE.mdは、これを取り込むだけのファイル。
 * [CONTRIBUTING.md](./CONTRIBUTING.md)：貢献の流れ、コーディング規約（命名規則・フォーマット・テストの書き方など）、バージョン管理の運用ルール。
 * [CHANGELOG.md](./CHANGELOG.md)：変更履歴。
 * [SECURITY.md](./SECURITY.md)：セキュリティポリシー。脆弱性の報告方法。
-* [.githubディレクトリ](./.github/)：GitHub Actionsの設定（workflows/ci.yml）とDependabotの設定。CIのテストジョブはWindows（jiecc.zip）とLinux（jiecc.tgz）の両方で実行し、それぞれ、全スイートのコンパイル（`run_tests.py --compile-only`）とマクロ展開の一致検証（`check_macro_expansion.py`）を必須とし、jier（`jiecc --run`）によるテスト実行とゴールデン出力の比較は任意とする（失敗しても警告として表示し、ワークフローは失敗させない）。
+* [.githubディレクトリ](./.github/)：GitHub Actionsの設定（workflows/ci.yml）とDependabotの設定。CIのテストジョブはWindows（jiecc.zip）とLinux（jiecc.tgz）の両方で実行し、それぞれ、手元と同じ`scripts/run_tests.py`（オプションなし）を実行する。全スイートのコンパイル、jier（`jiecc --run`）によるテスト実行、マクロ展開の一致検証、ゴールデン出力の比較、スクリプトの自己テストのどれかが失敗すると、ワークフローは失敗する（ジョブは30分で打ち切る）。
 * [LICENSE](./LICENSE)：ライセンス情報。
 * [VERSION](./VERSION)：バージョン管理用ファイル。
 
@@ -546,7 +547,7 @@ $ jiecc --run test/test.iec -I. -I./sys --max-cycles 100000
 ```
 
 * `jiecc --run`は、`JiecUnitMain`が集計を表示した時点で`halt`を呼んでスキャンを止め、プロセスの終了コードがテスト結果を反映します（全テスト合格なら0、失敗があるか登録時の致命的エラーなら1）。`scripts/run_tests.py`は標準出力の`[ PASSED ]`/`[ FAILED ]`行で判定し、加えて終了コードが0以外なら失敗とします。
-* `--max-cycles`オプションは、集計後に自分で止まるため必須ではありませんが、テストが終わらない場合の上限として付けておくことを勧めます。
+* `--max-cycles`オプションは、集計後に自分で止まるため必須ではありませんが、テストが終わらない場合の上限として付けておくことを勧めます。jierは1秒に50サイクル程度しか実行できないため、100000サイクルは約33分かかります。`scripts/run_tests.py`の`--max-cycles`の既定値（100000）も同じで、止まらない実行は、実際には先に`--timeout`（既定600秒）で打ち切られます。
 
 ベンダIDEへの取り込みを確認する場合は、ターゲットの環境ごとに以下のコマンドを実行し、上述と同じ手順を実行します。
 
@@ -563,12 +564,12 @@ $ jiecc -I.. -I..\sys ..\test\test.iec -o .\test.xml -t codesys
 
 ### ターゲットごとのアサーションの対応
 
-✓はjieccの変換とjierの実行で確認したもの、―は使えないもの（前処理のエラーか未定義のマクロになる）です。MITSUBISHIは変換だけを確認しており、動作は保証しません。7.0.0 より後に追加した機能（`*_FLOAT_EQ`/`*_DOUBLE_EQ`、配列、部分文字列、フィクスチャ、ヘルパー、結果の変数）は、OMRON の Sysmac Studio で、サンプル（`samples/sample.iec`。スイートとフィクスチャのテストを含む）の取り込み・ビルド・実行と、所要時間の表示を確認しました（2026-11-10）。JiecUnit 自身のテスト（`test/test.iec`。配列、部分文字列、`SCOPED_TRACE`、TIME の表示などを含む 56 テスト）も、Sysmac Studio でビルドして実行し、jier と同じ結果（56 件中 55 件合格・1 件スキップ）になることを確認しました（2026-11-10）。KV Studio・CODESYS への取り込みとビルドは確認していません。
+✓はjieccの変換とjierの実行で確認したもの、―は使えないもの（前処理のエラーか未定義のマクロになる）です。MITSUBISHIは変換だけを確認しており、動作は保証しません。7.0.0 より後に追加した機能（`*_FLOAT_EQ`/`*_DOUBLE_EQ`、配列、部分文字列、フィクスチャ、ヘルパー、結果の変数）は、OMRON の Sysmac Studio で、サンプル（`samples/sample.iec`。スイートとフィクスチャのテストを含む）の取り込み・ビルド・実行と、所要時間の表示を確認しました（2026-11-10）。JiecUnit 自身のテスト（`test/test.iec`。配列、部分文字列、`SCOPED_TRACE`、TIME の表示などを含む 56 テスト）も、Sysmac Studio でビルドして実行し、56 件中 55 件合格・1 件スキップになることを確認しました（2026-11-10。スキップは `lreal_to_string` の出力の形のテストで、出力の形が PLC メーカーごとに違うため jier でだけ確かめます。当時は jier でもスキップしていました）。KV Studio・CODESYS への取り込みとビルドは確認していません。
 
 | アサーション | OMRON | KEYENCE | CODESYS | MITSUBISHI | jier |
 |---|:-:|:-:|:-:|:-:|:-:|
-| `EQ`/`NE`/`LT`/`LE`/`GE`/`GT` の 32bit 以下の整数・ビット列、`REAL`/`LREAL`、`BOOL`、`STRING` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| 同上の 64bit の型（`LINT`/`ULINT`/`LWORD`/`INT64`/`UINT64`/`BIT64`） | ✓ | ― | ✓ | ― | ✓ |
+| `EQ`/`NE`/`LT`/`LE`/`GE`/`GT` の 32bit 以下の整数、`REAL`/`LREAL`、`STRING`。`EQ`/`NE` の 32bit 以下のビット列、`BOOL` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| 同上の 64bit の型（`LINT`/`ULINT`/`INT64`/`UINT64`。`EQ`/`NE` は `LWORD`/`BIT64` も） | ✓ | ― | ✓ | ― | ✓ |
 | `EQ_TIME`/`NE_TIME` | ✓ | ― | ✓ | ― | ✓ |
 | `LT_TIME`/`LE_TIME`/`GE_TIME`/`GT_TIME` | ✓ | ✓ | ✓ | ― | ✓ |
 | `DATE`/`TOD`/`DT` | ✓ | ― | ✓ | ― | ✓ |

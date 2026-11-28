@@ -5,7 +5,12 @@ TEST_S(test_jiectest_validate_near_rel)
 	var
 		jt: JiecTest_t;
 		result: bool;
+		big: lreal := 1.0e308;
+		inf_value: lreal;
+		nan_value: lreal;
 	end
+	inf_value := big * 10.0;
+	nan_value := inf_value - inf_value;
 	// Fact: A negative relative error causes validation to fail immediately.
 		// Arrange
 	JiecTest_initialize(jt);
@@ -52,6 +57,77 @@ TEST_S(test_jiectest_validate_near_rel)
 		// Act
 	result := JiecTest_validateNEARREL(jt, 2.0, 1.0, 0.5, 'boundary exactly at allowed value should pass', false, TestName, __LINE__, '', '', '');
 		// Assert
+	EXPECT_TRUE(result);
+
+	// Fact: A NaN is never near.
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, nan_value, 1.0, 0.5, 'NEAR_REL(nan_value, 1.0, 0.5)', false, TestName, __LINE__, '', '', '');
+	EXPECT_FALSE(result);
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, 1.0, nan_value, 0.5, 'NEAR_REL(1.0, nan_value, 0.5)', false, TestName, __LINE__, '', '', '');
+	EXPECT_FALSE(result);
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, nan_value, nan_value, inf_value, 'NEAR_REL(nan_value, nan_value, inf_value)', false, TestName, __LINE__, '', '', '');
+	EXPECT_FALSE(result);
+
+	// Fact: Equal infinities are near.
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, inf_value, inf_value, 0.1, 'NEAR_REL(inf_value, inf_value, 0.1)', false, TestName, __LINE__, '', '', '');
+	EXPECT_TRUE(result);
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, -inf_value, -inf_value, 0.0, 'NEAR_REL(-inf_value, -inf_value, 0.0)', false, TestName, __LINE__, '', '', '');
+	EXPECT_TRUE(result);
+
+	// Fact: An infinite value makes the allowed difference infinite (as EXPECT_NEAR with an infinite error), unless the relative error is 0 (0 * inf is a NaN).
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, inf_value, -inf_value, 0.1, 'NEAR_REL(inf_value, -inf_value, 0.1)', false, TestName, __LINE__, '', '', '');
+	EXPECT_TRUE(result);
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, inf_value, -inf_value, 0.0, 'NEAR_REL(inf_value, -inf_value, 0.0)', false, TestName, __LINE__, '', '', '');
+	EXPECT_FALSE(result);
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, inf_value, 1.0, 0.1, 'NEAR_REL(inf_value, 1.0, 0.1)', false, TestName, __LINE__, '', '', '');
+	EXPECT_TRUE(result);
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, inf_value, 1.0, 0.0, 'NEAR_REL(inf_value, 1.0, 0.0)', false, TestName, __LINE__, '', '', '');
+	EXPECT_FALSE(result);
+
+	// Fact: An infinite relative error allows any finite difference.
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, 1.0, 2.0, inf_value, 'NEAR_REL(1.0, 2.0, inf_value)', false, TestName, __LINE__, '', '', '');
+	EXPECT_TRUE(result);
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, 0.0, 1.0, inf_value, 'NEAR_REL(0.0, 1.0, inf_value)', false, TestName, __LINE__, '', '', '');
+	EXPECT_TRUE(result);
+
+	// Fact: With one value 0, the allowed difference is the relative error times the other.
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, 0.0, 1.0, 0.5, 'NEAR_REL(0.0, 1.0, 0.5)', false, TestName, __LINE__, '', '', '');
+	EXPECT_FALSE(result);
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, 0.0, 1.0, 1.0, 'NEAR_REL(0.0, 1.0, 1.0)', false, TestName, __LINE__, '', '', '');
+	EXPECT_TRUE(result);
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, -1.0, 0.0, 1.0, 'NEAR_REL(-1.0, 0.0, 1.0)', false, TestName, __LINE__, '', '', '');
+	EXPECT_TRUE(result);
+
+	// Fact: The scale is the larger magnitude, also for negative values.
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, -100.0, -99.0, 0.01, 'NEAR_REL(-100.0, -99.0, 0.01)', false, TestName, __LINE__, '', '', '');
+	EXPECT_TRUE(result);
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, -99.0, -100.0, 0.01, 'NEAR_REL(-99.0, -100.0, 0.01)', false, TestName, __LINE__, '', '', '');
+	EXPECT_TRUE(result);
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, -100.0, -99.0, 0.0099, 'NEAR_REL(-100.0, -99.0, 0.0099)', false, TestName, __LINE__, '', '', '');
+	EXPECT_FALSE(result);
+
+	// Fact: A difference above the largest LREAL is infinite; it is near only if the allowed one is infinite too.
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, big, -big, 1.0, 'NEAR_REL(big, -big, 1.0)', false, TestName, __LINE__, '', '', '');
+	EXPECT_FALSE(result);
+	JiecTest_initialize(jt);
+	result := JiecTest_validateNEARREL(jt, big, -big, 2.0, 'NEAR_REL(big, -big, 2.0)', false, TestName, __LINE__, '', '', '');
 	EXPECT_TRUE(result);
 END_TEST_S
 

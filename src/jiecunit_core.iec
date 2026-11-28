@@ -103,28 +103,6 @@
 {#endif}
 {#define _VALIDATE_NE_STRING_MSG(die, expected, actual, message, text1, text2)    _VALIDATE_NE_DATATYPE(STRING, die, expected, actual, message, text1, text2)}
 
-{#if not (_KEYENCE or _MITSUBISHI)}
-{#endif}
-{#if not (_KEYENCE or _MITSUBISHI)}
-{#endif}
-{#if not (_KEYENCE or _MITSUBISHI)}
-{#endif}
-{#if not (_KEYENCE or _MITSUBISHI)}
-{#endif}
-{#if not (_KEYENCE or _MITSUBISHI)}
-{#endif}
-
-{#if not (_KEYENCE or _MITSUBISHI)}
-{#endif}
-{#if not (_KEYENCE or _MITSUBISHI)}
-{#endif}
-{#if not (_KEYENCE or _MITSUBISHI)}
-{#endif}
-{#if not (_KEYENCE or _MITSUBISHI)}
-{#endif}
-{#if not (_KEYENCE or _MITSUBISHI)}
-{#endif}
-
 {#define _VALIDATE_CMP_DATATYPE(CMP, DATATYPE, die_, lval_, rval_, message_, lval_text_, rval_text_)
 	if not JiecTest_validate @@ CMP @@ _ @@ DATATYPE(self:=_JIECTEST_, lval:=lval_, rval:=rval_, message:=message_, die:=die_, file:=__FILE__, line:=__LINE__, lval_text:=lval_text_, rval_text:=rval_text_) then
 		_ON_FAILED_ACTION(die_);
@@ -191,26 +169,15 @@
 {#define _VALIDATE_GE_TOD_MSG(die, lval, rval, message, text1, text2)     _VALIDATE_CMP_DATATYPE(GE, TOD, die, lval, rval, message, text1, text2)}
 {#define _VALIDATE_GT_TOD_MSG(die, lval, rval, message, text1, text2)     _VALIDATE_CMP_DATATYPE(GT, TOD, die, lval, rval, message, text1, text2)}
 
-{#define _VALIDATE_LT_DT_MSG(die_, lval_, rval_, message_, text1, text2)  _VALIDATE_CMP_DATATYPE(LT, DT, die_, lval_, rval_, message_, text1, text2)}
-{#define _VALIDATE_LE_DT_MSG(die_, lval_, rval_, message_, text1, text2)  _VALIDATE_CMP_DATATYPE(LE, DT, die_, lval_, rval_, message_, text1, text2)}
-{#define _VALIDATE_GE_DT_MSG(die_, lval_, rval_, message_, text1, text2)  _VALIDATE_CMP_DATATYPE(GE, DT, die_, lval_, rval_, message_, text1, text2)}
-{#define _VALIDATE_GT_DT_MSG(die_, lval_, rval_, message_, text1, text2)  _VALIDATE_CMP_DATATYPE(GT, DT, die_, lval_, rval_, message_, text1, text2)}
+{#define _VALIDATE_LT_DT_MSG(die, lval, rval, message, text1, text2)      _VALIDATE_CMP_DATATYPE(LT, DT, die, lval, rval, message, text1, text2)}
+{#define _VALIDATE_LE_DT_MSG(die, lval, rval, message, text1, text2)      _VALIDATE_CMP_DATATYPE(LE, DT, die, lval, rval, message, text1, text2)}
+{#define _VALIDATE_GE_DT_MSG(die, lval, rval, message, text1, text2)      _VALIDATE_CMP_DATATYPE(GE, DT, die, lval, rval, message, text1, text2)}
+{#define _VALIDATE_GT_DT_MSG(die, lval, rval, message, text1, text2)      _VALIDATE_CMP_DATATYPE(GT, DT, die, lval, rval, message, text1, text2)}
 {#endif}
 {#define _VALIDATE_LT_STRING_MSG(die, lval, rval, message, text1, text2)  _VALIDATE_CMP_DATATYPE(LT, STRING, die, lval, rval, message, text1, text2)}
 {#define _VALIDATE_LE_STRING_MSG(die, lval, rval, message, text1, text2)  _VALIDATE_CMP_DATATYPE(LE, STRING, die, lval, rval, message, text1, text2)}
 {#define _VALIDATE_GE_STRING_MSG(die, lval, rval, message, text1, text2)  _VALIDATE_CMP_DATATYPE(GE, STRING, die, lval, rval, message, text1, text2)}
 {#define _VALIDATE_GT_STRING_MSG(die, lval, rval, message, text1, text2)  _VALIDATE_CMP_DATATYPE(GT, STRING, die, lval, rval, message, text1, text2)}
-
-{#if not (_KEYENCE or _MITSUBISHI)}
-{#endif}
-{#if not (_KEYENCE or _MITSUBISHI)}
-{#endif}
-
-{#if not _MITSUBISHI}
-{#endif}
-{#if not (_KEYENCE or _MITSUBISHI)}
-
-{#endif}
 
 {#define _VALIDATE_NEAR_DATATYPE(DATATYPE, die_, val1_, val2_, abs_error_, message_, val1_text_, val2_text_, abs_error_text_)
 	if not JiecTest_validateNEAR(self:=_JIECTEST_, val1:=val1_, val2:=val2_, abs_error:=abs_error_, message:=message_, die:=die_, file:=__FILE__, line:=__LINE__, val1_text:=val1_text_, val2_text:=val2_text_, abs_error_text:=abs_error_text_) then

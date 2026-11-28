@@ -24,6 +24,10 @@ A case whose preprocessing is expected to fail is written the same way; its
 
 Files in subdirectories of test/golden/ are not cases; cases can include them.
 
+The cases run up to --jobs jiecc processes at the same time (default and
+maximum: 4, as in scripts/run_tests.py); the results are reported in the
+order of the cases.
+
 To add a case, write test/golden/<name>.iec, run this script with --update and
 the case path, and review the new .out file (git diff) before committing it.
 The .out files contain source line numbers, so editing a case usually needs
@@ -35,43 +39,47 @@ Usage:
   python scripts/check_golden.py test/golden/x.iec   # only the given cases
 """
 import argparse
+import concurrent.futures
 import difflib
 import glob
 import os
 import re
 import shlex
-import shutil
 import subprocess
 import sys
+import threading
+
+# The sibling modules in scripts/ are imported by name; make that work also
+# for "python -m scripts.<name>" and "python -I scripts/<name>.py".
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import jiecc_common  # noqa: E402
 
 _DEFAULT_ARGS = ['--max-cycles', '1000', '-Werror', '-Wundef']
 _ARGS_RE = re.compile(r'^\s*//\s*golden-args:(.*)$')
 _TIME_RE = re.compile(r'\(\d+[a-z]+\)')
 _PATH_RE = re.compile(r'[\w.:/\\-]+\.iec')
 
+# Upper limit (and default) of --jobs; the same limit as scripts/run_tests.py.
+_MAX_JOBS = jiecc_common.MAX_JOBS
 
-def _repo_root():
-    # type: () -> str
-    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# The jiecc processes that are running, so that Ctrl-C can stop them instead
+# of waiting for each of them to finish (up to --timeout).
+_running = set()
+_running_lock = threading.Lock()
+_stopping = False
 
 
-def _resolve_jiecc(explicit):
-    # type: (str) -> str
-    candidates = [explicit, os.environ.get('JIECC')]
-    for c in candidates:
-        if c:
-            if os.path.isfile(c):
-                return os.path.abspath(c)
-            if shutil.which(c):
-                return shutil.which(c)
-            print('error: jiecc executable not found at {!r}.'.format(c), file=sys.stderr)
-            sys.exit(2)
-    found = shutil.which('jiecc') or shutil.which('jiecc.exe')
-    if found:
-        return found
-    print('error: jiecc executable not found. Specify it with --jiecc PATH, '
-          'set the JIECC environment variable, or add jiecc to PATH.', file=sys.stderr)
-    sys.exit(2)
+def _stop_running():
+    # type: () -> None
+    global _stopping
+    with _running_lock:
+        _stopping = True
+        procs = list(_running)
+    for proc in procs:
+        try:
+            proc.kill()
+        except OSError:
+            pass
 
 
 def _case_args(path):
@@ -112,19 +120,41 @@ def run_case(jiecc, root, path, timeout):
     rel = os.path.relpath(path, root).replace('\\', '/')
     cmd = [jiecc, '--run', rel, '-I', root, '-I', os.path.join(root, 'sys')] + _case_args(path)
     recordable = True
+    proc = subprocess.Popen(cmd, cwd=root, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT)
+    with _running_lock:
+        _running.add(proc)
+        if _stopping:
+            proc.kill()
     try:
-        proc = subprocess.run(cmd, cwd=root, stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT, timeout=timeout)
-        raw = proc.stdout or b''
-        code = proc.returncode
-    except subprocess.TimeoutExpired as e:
-        raw = e.output or b''
-        code = 'timeout after {}s'.format(timeout)
-        recordable = False
+        try:
+            raw, _ = proc.communicate(timeout=timeout)
+            code = proc.returncode
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            raw, _ = proc.communicate()
+            code = 'timeout after {}s'.format(timeout)
+            recordable = False
+    finally:
+        with _running_lock:
+            _running.discard(proc)
+    raw = raw or b''
     text = normalize(raw.decode('utf-8', errors='replace'), root)
     if text and not text.endswith('\n'):
         text += '\n'
     return text + '[exit code: {}]\n'.format(code), recordable
+
+
+def _run_case_or_error(jiecc, root, path, timeout):
+    # type: (str, str, str, int) -> tuple
+    """run_case, with a problem of the case returned as the third element
+    instead of raised, so that one broken case does not hide the results of
+    the others (it is still reported as a failure)."""
+    try:
+        actual, recordable = run_case(jiecc, root, path, timeout)
+    except Exception as e:
+        return None, False, e
+    return actual, recordable, None
 
 
 def main():
@@ -135,10 +165,16 @@ def main():
     parser.add_argument('--jiecc', default=None, help='Path to jiecc (default: JIECC env, then PATH)')
     parser.add_argument('--update', action='store_true', help='Rewrite the .out files')
     parser.add_argument('--timeout', type=int, default=300, help='Timeout per case in seconds')
+    parser.add_argument('--jobs', type=int, default=_MAX_JOBS,
+                        help='Number of cases run at the same time, 1 to {0} '
+                             '(default: {0})'.format(_MAX_JOBS))
     args = parser.parse_args()
+    if not 1 <= args.jobs <= _MAX_JOBS:
+        print('error: --jobs must be between 1 and {}.'.format(_MAX_JOBS), file=sys.stderr)
+        return 2
 
-    root = _repo_root()
-    jiecc = _resolve_jiecc(args.jiecc)
+    root = jiecc_common.repo_root()
+    jiecc = jiecc_common.resolve_jiecc(args.jiecc)
     cases = [os.path.abspath(c) for c in args.cases] or sorted(
         glob.glob(os.path.join(root, 'test', 'golden', '*.iec')))
     if not cases:
@@ -146,14 +182,26 @@ def main():
         return 2
 
     failed = []
-    for path in cases:
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs)
+    try:
+        futures = [pool.submit(_run_case_or_error, jiecc, root, path, args.timeout)
+                   for path in cases]
+        # Report in the order of the cases, not in the order they finish.
+        results = [future.result() for future in futures]
+    except BaseException:
+        # On Ctrl-C (or any other exception) do not start the queued cases,
+        # and stop the running ones instead of waiting for them.
+        pool.shutdown(wait=False, cancel_futures=True)
+        _stop_running()
+        raise
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)
+    for path, (actual, recordable, error) in zip(cases, results):
         expected_path = os.path.splitext(path)[0] + '.out'
         name = os.path.relpath(path, root).replace('\\', '/')
-        try:
-            actual, recordable = run_case(jiecc, root, path, args.timeout)
-        except (OSError, ValueError) as e:
+        if error is not None:
             failed.append(name)
-            print('FAIL: {} ({})'.format(name, e))
+            print('FAIL: {} ({})'.format(name, error))
             continue
         if args.update:
             if not recordable:

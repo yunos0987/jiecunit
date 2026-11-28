@@ -2,9 +2,9 @@
 {#define __JIECUNIT_CONFIG_IEC__}
 
 {#define _JIECUNIT          true}
-{#define _JIECUNIT_FULL_VER 80000}
-{#define _JIECUNIT_VER      800}
-{#define _JIECUNIT_VERSION  "8.0.0"}
+{#define _JIECUNIT_FULL_VER 80200}
+{#define _JIECUNIT_VER      802}
+{#define _JIECUNIT_VERSION  "8.2.0"}
 
 {#ifdef _JIECC}
 {#if _JIECC_FULL_VER < 90400}

@@ -4,7 +4,18 @@
 TEST_S(test_jiectest_validate_gt)
 	var
 		jt: JiecTest_t;
+		big: lreal := 1.0e308;
+		inf_value: lreal;
+		nan_value: lreal;
+		big_r: real := 3.0e38;
+		inf_r: real;
+		nan_r: real;
 	end
+	inf_value := big * 10.0;
+	nan_value := inf_value - inf_value;
+	inf_r := big_r * 10.0;
+	nan_r := inf_r - inf_r;
+
 	JiecTest_initialize(jt);
 	EXPECT_TRUE(JiecTest_validateGT_INT32(jt, 2, 1, 'INT32: 2 > 1', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGT_INT32(jt, 2, 2, 'INT32: 2 > 2', false, TestName, __LINE__, '', ''));
@@ -25,12 +36,32 @@ TEST_S(test_jiectest_validate_gt)
 	EXPECT_FALSE(JiecTest_validateGT_STRING(jt, 'A', 'A', 'STRING: "A" > "A"', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGT_STRING(jt, 'A', 'B', 'STRING: "A" > "B"', false, TestName, __LINE__, '', ''));
 
-{#if not (_KEYENCE or _MITSUBISHI)}
+	JiecTest_initialize(jt);
+	EXPECT_FALSE(JiecTest_validateGT_FLOAT(jt, 1.0, 2.0, 'FLOAT: 1.0 > 2.0', false, TestName, __LINE__, '', ''));
+	EXPECT_FALSE(JiecTest_validateGT_FLOAT(jt, 2.0, 2.0, 'FLOAT: 2.0 > 2.0', false, TestName, __LINE__, '', ''));
+	EXPECT_TRUE(JiecTest_validateGT_FLOAT(jt, 3.0, 2.0, 'FLOAT: 3.0 > 2.0', false, TestName, __LINE__, '', ''));
+
+	// Fact: a comparison with a NaN is false; infinities compare as numbers.
+	JiecTest_initialize(jt);
+	EXPECT_FALSE(JiecTest_validateGT_DOUBLE(jt, nan_value, 1.0, 'DOUBLE: NaN > 1.0', false, TestName, __LINE__, '', ''));
+	EXPECT_FALSE(JiecTest_validateGT_DOUBLE(jt, 1.0, nan_value, 'DOUBLE: 1.0 > NaN', false, TestName, __LINE__, '', ''));
+	EXPECT_FALSE(JiecTest_validateGT_DOUBLE(jt, nan_value, nan_value, 'DOUBLE: NaN > NaN', false, TestName, __LINE__, '', ''));
+	EXPECT_FALSE(JiecTest_validateGT_DOUBLE(jt, 1.0e308, inf_value, 'DOUBLE: 1.0e308 > inf', false, TestName, __LINE__, '', ''));
+	EXPECT_FALSE(JiecTest_validateGT_DOUBLE(jt, inf_value, inf_value, 'DOUBLE: inf > inf', false, TestName, __LINE__, '', ''));
+	EXPECT_FALSE(JiecTest_validateGT_DOUBLE(jt, -inf_value, 1.0e308, 'DOUBLE: -inf > 1.0e308', false, TestName, __LINE__, '', ''));
+	EXPECT_TRUE(JiecTest_validateGT_DOUBLE(jt, inf_value, -inf_value, 'DOUBLE: inf > -inf', false, TestName, __LINE__, '', ''));
+	EXPECT_FALSE(JiecTest_validateGT_FLOAT(jt, nan_r, 1.0, 'FLOAT: NaN > 1.0', false, TestName, __LINE__, '', ''));
+	EXPECT_FALSE(JiecTest_validateGT_FLOAT(jt, 1.0, nan_r, 'FLOAT: 1.0 > NaN', false, TestName, __LINE__, '', ''));
+	EXPECT_FALSE(JiecTest_validateGT_FLOAT(jt, nan_r, nan_r, 'FLOAT: NaN > NaN', false, TestName, __LINE__, '', ''));
+
+{#if not _MITSUBISHI}
 	JiecTest_initialize(jt);
 	EXPECT_TRUE(JiecTest_validateGT_TIME(jt, time#2s, time#1s, 'TIME: 2s > 1s', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGT_TIME(jt, time#2s, time#2s, 'TIME: 2s > 2s', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGT_TIME(jt, time#1s, time#2s, 'TIME: 1s > 2s', false, TestName, __LINE__, '', ''));
+{#endif}
 
+{#if not (_KEYENCE or _MITSUBISHI)}
 	JiecTest_initialize(jt);
 	EXPECT_TRUE(JiecTest_validateGT_DATE(jt, date#2026-03-19, date#2026-03-18, 'DATE: 2026-03-19 > 2026-03-18', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGT_DATE(jt, date#2026-03-18, date#2026-03-18, 'DATE: equal dates', false, TestName, __LINE__, '', ''));
@@ -64,9 +95,13 @@ TEST_S(test_gt_macro)
 	EXPECT_GT_INT(0, -1);
 	EXPECT_GT_UINT(1, 0);
 	EXPECT_GT_DOUBLE(0.0, -1.0);
+	EXPECT_GT_REAL(2.0, 1.0);
+	EXPECT_GT_FLOAT(2.0, 1.0);
 	EXPECT_GT_STRING('B', 'A');
-{#if not (_KEYENCE or _MITSUBISHI)}
+{#if not _MITSUBISHI}
 	EXPECT_GT_TIME(time#2s, time#1s);
+{#endif}
+{#if not (_KEYENCE or _MITSUBISHI)}
 	EXPECT_GT_DATE(date#2026-03-19, date#2026-03-18);
 	EXPECT_GT_TOD(tod#12:34:57, tod#12:34:56);
 	EXPECT_GT_DT(dt#2026-03-18-12:34:57, dt#2026-03-18-12:34:56);
@@ -74,5 +109,4 @@ TEST_S(test_gt_macro)
 	ASSERT_GT_TOD(tod#12:34:57, tod#12:34:56);
 	ASSERT_GT_DT(dt#2026-03-18-12:34:57, dt#2026-03-18-12:34:56);
 {#endif}
-	// ...他データ型・メッセージ・ASSERT_GTも同様に追加...
 END_TEST_S

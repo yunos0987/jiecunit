@@ -5,16 +5,7 @@
 
 {#if _KEYENCE}
 	{#define word uint}
-	{#define int_to_word(...) int_to_uint(__VA_ARGS__)}
-	{#define uint_to_word(...) uint_to_uint(__VA_ARGS__)}
-	{#define word_to_int(...) uint_to_int(__VA_ARGS__)}
-	{#define word_to_uint(...) uint_to_uint(__VA_ARGS__)}
-
 	{#define dword udint}
-	{#define dint_to_dword(...) dint_to_udint(__VA_ARGS__)}
-	{#define udint_to_dword(...) udint_to_udint(__VA_ARGS__)}
-	{#define dword_to_dint(...) udint_to_dint(__VA_ARGS__)}
-	{#define dword_to_udint(...) udint_to_udint(__VA_ARGS__)}
 
 	(*{doc Convert a 32-bit signed integer to a decimal string representation.
 	@input in The 32-bit signed integer to convert.
@@ -160,6 +151,12 @@ function jiec_time_remainder: time
 		chunk_count: dint;
 	end
 	remaining := value;
+	// A unit that is not positive would never reduce remaining (an endless
+	// loop); give the value back unchanged instead.
+	if unit <= time#0s then
+		jiec_time_remainder := remaining;
+		return;
+	end_if;
 	while remaining >= unit do
 		chunk := unit;
 		chunk_count := 1;
@@ -263,23 +260,19 @@ function time_to_literal: string[64]
 	time_to_literal := literal;
 end
 {#elif _MITSUBISHI}
-	// TODO:
+	// Not defined: MITSUBISHI does not support the TIME comparisons, which use
+	// time_to_literal (src/jiectest_validate_common.iec). test/test_sys_conv.iec
+	// skips its test of time_to_literal on MITSUBISHI.
 {#endif}
 
 // note: _JIER provides date_to_string / tod_to_string / dt_to_string natively as stdpou foreign functions;
 // _CODESYS provides DATE_TO_STRING etc. natively. Do not add 'Unsupported' stubs here.
+// _KEYENCE and _MITSUBISHI: not defined, because the DATE/TOD/DT validators,
+// their only users, are not generated for them (src/jiectest_validate_common.iec).
 {#if _OMRON}
 	{#define date_to_string(...) DateToString(__VA_ARGS__)}
 	{#define tod_to_string(...) TodToString(__VA_ARGS__)}
 	{#define dt_to_string(...) DtToString(__VA_ARGS__)}
-{#elif _KEYENCE}
-	{#define date_to_string(...) 'Unsupported'}
-	{#define tod_to_string(...) 'Unsupported'}
-	{#define dt_to_string(...) 'Unsupported'}
-{#elif _MITSUBISHI}
-	{#define date_to_string(...) 'Unsupported'}
-	{#define tod_to_string(...) 'Unsupported'}
-	{#define dt_to_string(...) 'Unsupported'}
 {#endif}
 
 {#define IDENTITY_TYPECONV_FUNCTION(dtype, dtype_option)
