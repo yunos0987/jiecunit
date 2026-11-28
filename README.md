@@ -281,7 +281,7 @@ PLC の `g_console` の行を古い順に書き出したテキストも変換で
 * 結果の行の見出しは 8 文字幅（`[ RUN    ]`、`[     OK ]`、`[========]`）で、Google Test の 10 文字幅（`[ RUN      ]`）と違います。集計の文面も違います（`[ FAILED ] N tests, listed below.`）。Google Test の出力用の正規表現は、そのままでは合いません。
 * `SCOPED_TRACE(text, stmt)` は、対象の文を引数に取ります（Google Test はスコープの終わりまで有効です）。見出しは `Google Test trace:` ではなく `JiecUnit trace:` です。
 * `EXPECT_NEAR_REL`（相対誤差）は JiecUnit のアサーションで、Google Test にはありません。`EXPECT_NEAR(a, b, rel_error * max(abs(a), abs(b)))` と同じ判定です（Google Test で相対誤差を書くときの形です）。そのため、値の片方が無限大なら許容値も無限大になり、`EXPECT_NEAR_REL(inf, 1.0, 0.1)` は成功します（`rel_error` が 0 なら、許容値は 0 × 無限大で NaN になり、失敗します）。
-* 許容誤差（`abs_error`・`rel_error`）に NaN を渡したときの結果は、実装依存です（規定しません）。負の許容誤差は、失敗にして `The absolute error must not be negative` などと表示します（Google Test は、同符号の無限大どうしなら成功にします）。
+* 許容誤差（`abs_error`・`rel_error`）に NaN を渡すと、値が等しくても失敗にして `The absolute error must not be NaN` などと表示します（`EXPECT_NEAR` と `EXPECT_NEAR_REL` で共通です）。負の許容誤差も、失敗にして `The absolute error must not be negative` などと表示します（Google Test は、同符号の無限大どうしなら成功にします）。
 * フィルタ、`DISABLED_`、シャッフル、繰り返し、パラメータ化テスト、モックはありません。
 
 ### 7.x からの移行
