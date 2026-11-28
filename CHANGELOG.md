@@ -7,11 +7,14 @@
 ### 動作の変更 / Behavior changes
 
 - `EXPECT_NEAR`・`EXPECT_NEAR_REL`（`JiecTest_validateNEAR`・`JiecTest_validateNEARREL`）と、それぞれの `ASSERT_*` は、許容誤差が NaN のとき、値が等しくても失敗にして false を返すようにしました。以前は値が等しいと成功にしていました。8.2.0 で README に書いた「NaN の許容誤差の結果は実装依存」を、この動作の説明に置き換えました。関数の説明にも、負または NaN の許容誤差が失敗になることを書きました。
+- `jiec_quote`（`sys/sys.iec`）は、復帰（CR）・改行（LF）・タブ・改ページを `$R`・`$L`・`$T`・`$P` で書き、クォートした結果が収まるとき（`STRING_MAX_SIZE` - 1 文字以下）は切らずに返すようにしました。これまでは、その文字をそのまま入れ、収まる文字列でも `...` の分の余白を常に取って切っていました。`EXPECT_EQ_STRING` などの失敗メッセージの値の表示が変わります（改行を含む値が 1 行で出る、上限に近い長さの値が切られない）。テストの合否は変わりません。
 
 ### 不具合の修正 / Bug fixes
 
 - `scripts/run_tests.py` は、別のディレクトリにある同名のスイート（`a/test.iec` と `b/test.iec` など）のコンパイル結果を同じファイルに並列に書いていました。別のファイル（`a__test.<ターゲット>.xml`）に書きます。同名のスイートがないときのファイル名は変わりません。
 - `scripts/check_golden.py` は、タイムアウトしたケースで jiecc だけを終了させていたため、jiepp などの子プロセスが出力を握ったままだと、タイムアウトを過ぎても止まらず、Ctrl-C も効きませんでした。子プロセスも含めて終了させ（Windows は `taskkill /T`、POSIX はプロセスグループ。POSIX は未確認）、出力の待ち時間に上限（5 秒）を付けました。`run_tests.py` と `check_golden.py` に `--self-test` を追加し、`run_tests.py` のゴールデンの段で実行します。
+- `jiec_time_remainder`（`sys/sys_conv.iec`）は、単位を 2 倍ずつ大きくする回数に DINT の範囲の上限を付けていたため、小さい単位でとても遅くなっていました（`jiec_time_remainder(T#1d, T#0.000001ms)` は jier で 200 秒以内に終わりませんでした）。上限を外しました。結果は変わりません。
+- `time_to_literal`（`sys/sys_conv.iec`）は、TIME の最小値（-2^63 ns）の符号を反転する計算で TIME の範囲を超えていました。先に 1 日を取り出してから反転します。jier の TIME はあふれないので、jier ではこれまでも正しい結果でした（PLC では確かめていません）。
 
 ## 8.2.0 (2026-11-28)
 
