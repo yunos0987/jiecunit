@@ -35,6 +35,7 @@
 - `test/test_sys_conv.iec` の `test_lreal_to_string` は、常にスキップしていました（出力の形が PLC メーカーごとに違うため）。jier では、出力の形（値が元に戻る最短の桁数。1e16 以上と 1e-4 未満は指数表記）と、`string_to_lreal` で値が元に戻ることを確かめます。ほかのターゲットではスキップのままです。jier の `string_to_lreal` は小数点の無い指数表記（`lreal_to_string` が出す `1e+16` など）を読めず、エラーにせず 0.0 を返すので、元に戻るテストには小数点の付く値だけを使います。
 - CI のテストジョブは、手元と同じ `python scripts/run_tests.py` を 1 ステップで実行し、jier によるテスト実行とゴールデン出力の比較も必須にしました（これまでは任意で、失敗しても警告だけでした。任意にしてから一度も失敗していません）。CI とローカルで検査の一覧が分かれていたため、JUnit 変換の自己テスト（`scripts/jiecunit_to_junit.py --self-test`）はこれまで CI で一度も実行されていませんでした（`scripts/run_tests.py` の golden フェーズでしか実行せず、CI は `--compile-only`・`--run-only` を使っていたため）。今は `scripts/run_tests.py` の golden フェーズとして CI でも実行します。ジョブは 30 分で打ち切ります。
 - `src/jiecunit_macros.iec`（`scripts/generate_macros.py` が生成）を 10.6 MB から 0.39 MB にしました。引数が N 個のマクロを、引数をすべて書き出す形（大きさが N の 2 乗に比例）から、先頭の 8 個を処理して残りを N−8 個のマクロに渡す形に変えました。前処理の結果は変わりません（N = 1〜512 のすべての展開と、5 ターゲットのコンパイル結果の XML が一致することを確かめました）。JiecUnit を使うファイルの前処理とコンパイルが 1 回あたり 0.6〜1 秒ほど短くなります。`_JIECUNIT_EXTERN_PROGRAMS_<N>` は無くなり、中身の宣言の並びを `_JIECUNIT_EXTERN_DECLS_<N>` が作ります（どちらも内部のマクロです）。
+- `test/golden` の期待値を Jiecc 9.8.0 の出力にしました（`config_expression_too_large`・`config_max_tests_too_large` の 2 件）。Jiecc 9.8.0 の jiepp 1.6.0 は、インクルードされたファイルの診断の前に `In file included from` の行を出し、ファイル名をインクルードパスを含む形にします。CI は配布サイトの最新の Jiecc を使います。必要な Jiecc は 9.4.0 以降のままです。Jiecc 9.8.0 では `scripts/run_tests.py` のすべての検査が通り（Windows と Linux）、Jiecc 9.4.0・9.6.0 ではこの 2 件だけが一致しません。
 
 ## 8.0.0 (2026-11-15)
 
