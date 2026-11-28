@@ -4,10 +4,10 @@
 
 ## Unreleased
 
-### 互換性に影響する変更 / Breaking changes
+### 動作の変更 / Behavior changes
 
-- `EXPECT_NEAR_REL`・`ASSERT_NEAR_REL` を、Google Test で相対誤差を書くときの形 `EXPECT_NEAR(a, b, rel_error * max(|a|, |b|))` と同じ判定にしました。これまでは、差と許容値がどちらも有限のときだけ近いとみなしていました。無限大の扱いが `EXPECT_NEAR` と同じになり、`EXPECT_NEAR_REL(inf, 1.0, 0.1)`・`EXPECT_NEAR_REL(inf, -inf, 0.1)`・`EXPECT_NEAR_REL(1.0, 2.0, inf)`・`EXPECT_NEAR_REL(1.0e308, -1.0e308, 2.0)`（許容値があふれて無限大）が、失敗から成功に変わります。README に、許容誤差に NaN を渡したときの結果は実装依存であることを書きました。`test/` に、`EXPECT_NEAR_REL` の NaN・無限大・片方が 0・負の値での倍率・あふれのテストを追加しました。
-- `sys/sys_conv.iec` から、どこからも使われていなかった定義を削除しました。KEYENCE の `int_to_word`・`uint_to_word`・`word_to_int`・`word_to_uint`・`dint_to_dword`・`udint_to_dword`・`dword_to_dint`・`dword_to_udint` と、KEYENCE・MITSUBISHI の `date_to_string`・`tod_to_string`・`dt_to_string`（`'Unsupported'` を返すだけ。この 2 ターゲットでは DATE/TOD/DT の検証関数を生成しないので、展開されることはありませんでした）です。JiecUnit の外でこれらを使っていた場合は、未定義になります。
+- `EXPECT_NEAR_REL`・`ASSERT_NEAR_REL` を、Google Test で相対誤差を書くときの形 `EXPECT_NEAR(a, b, rel_error * max(|a|, |b|))` と同じ判定にしました。これまでは、差と許容値がどちらも有限のときだけ近いとみなしていました。無限大の扱いが `EXPECT_NEAR` と同じになり、`EXPECT_NEAR_REL(inf, 1.0, 0.1)`・`EXPECT_NEAR_REL(inf, -inf, 0.1)`・`EXPECT_NEAR_REL(1.0, 2.0, inf)`・`EXPECT_NEAR_REL(1.0e308, -1.0e308, 2.0)`（許容値があふれて無限大）が、失敗から成功に変わります。これまで成功していた判定は、成功のままです。README に、許容誤差に NaN を渡したときの結果は実装依存であることを書きました。`test/` に、`EXPECT_NEAR_REL` の NaN・無限大・片方が 0・負の値での倍率・あふれのテストを追加しました。
+- `sys/sys_conv.iec` から、どこからも使われていなかった定義を削除しました。KEYENCE の `int_to_word`・`uint_to_word`・`word_to_int`・`word_to_uint`・`dint_to_dword`・`udint_to_dword`・`dword_to_dint`・`dword_to_udint` と、KEYENCE・MITSUBISHI の `date_to_string`・`tod_to_string`・`dt_to_string`（`'Unsupported'` を返すだけ。この 2 ターゲットでは DATE/TOD/DT の検証関数を生成しないので、展開されることはありませんでした）です。README は `sys/` を「JiecUnitの動作に必要な補助的コード」と説明しており、削除した定義は公開の機能として書いていません。JiecUnit の外でこれらを使っていた場合は、未定義になります。
 
 ### 不具合の修正 / Bug fixes
 
