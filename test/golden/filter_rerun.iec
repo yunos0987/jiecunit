@@ -1,0 +1,62 @@
+// golden-args: -D JIECUNIT_NO_HALT -D JIECUNIT_MANUAL_START -D "JIECUNIT_FILTER='ignored_*'" --max-cycles 200
+// On a PLC, g_jiectest.filter selects the tests of the next run. JiecUnitMain
+// sets it to JIECUNIT_FILTER in its first scan, before the manual start, so a
+// filter written by a PLC tool before the first run is kept. A monitor program
+// (as the PLC tools would do) sets the filter and starts the run, then runs
+// every test again with the filter '*' (no Note line), and stops.
+{#include <jiecunit.iec>}
+
+TEST_S(Suite, first)
+	EXPECT_TRUE(true);
+END_TEST_S
+
+TEST_S(Suite, second)
+	EXPECT_TRUE(true);
+END_TEST_S
+
+TEST_S(other)
+	EXPECT_TRUE(true);
+END_TEST_S
+
+// Stands for the PLC tools.
+program monitor
+	DECLARE_EXTERNAL_JIECUNIT_RESULT();
+	_DECLARE_EXTERNAL_JIEC_TEST();
+	_DECLARE_CONSOLE_IN_POU_();
+	var
+		monitor_step: dint;
+	end
+	if monitor_step = 0 then
+		// JiecUnitMain has run its first scan before this program.
+		puts(jiec_concat('monitor: initial filter = ', _JIECTEST_.filter));
+		_JIECTEST_.filter := 'Suite.*-*second';
+		_JIECUNIT_RERUN_ := true;
+		monitor_step := 1;
+	elsif (monitor_step = 1) and (_JIECUNIT_RESULT_.state = 2) then
+		puts(jiec_concat('monitor: run ', dint_to_string(_JIECUNIT_RESULT_.run_count), ' tests=', dint_to_string(_JIECUNIT_RESULT_.num_of_tests)));
+		_JIECTEST_.filter := '*';
+		_JIECUNIT_RERUN_ := true;
+		monitor_step := 2;
+	elsif (monitor_step = 2) and (_JIECUNIT_RESULT_.state = 1) then
+		monitor_step := 3;
+	elsif (monitor_step = 3) and (_JIECUNIT_RESULT_.state = 2) then
+		puts(jiec_concat('monitor: run ', dint_to_string(_JIECUNIT_RESULT_.run_count), ' tests=', dint_to_string(_JIECUNIT_RESULT_.num_of_tests)));
+		halt(code := 0);
+	end_if;
+end
+
+{#define _GOLDEN_GLOBALS_AND_TASKS()
+	var_global
+		_JIECTESTNAMES_: array[MAX_TESTS] of string[TESTNAME_MAX_SIZE] := ['Suite_first', 'Suite_second', 'other', (MAX_TESTS - 3)('')];
+		_JIECTEST_: JiecTest_t;
+		_JIECUNIT_RESULT_: JiecUnitResult_t;
+		_JIECUNIT_RERUN_: bool;
+	end
+	task JiecUnitTask(priority := 0);
+	program JiecUnitMain with JiecUnitTask: JiecUnitMain();
+	program Suite_first with JiecUnitTask: Suite_first();
+	program Suite_second with JiecUnitTask: Suite_second();
+	program other with JiecUnitTask: other();
+	program monitor with JiecUnitTask: monitor();
+}
+DEFINE_CONFIGURATION(_GOLDEN_GLOBALS_AND_TASKS())

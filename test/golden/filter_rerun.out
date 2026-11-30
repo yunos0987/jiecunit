@@ -1,0 +1,19 @@
+monitor: initial filter = ignored_*
+Note: JiecUnit filter = Suite.*-*second
+[========] Running 1 tests.
+[ RUN    ] Suite.first
+[     OK ] Suite.first (n/a)
+[========] 1 tests ran. (n/a)
+[ PASSED ] 1 tests.
+monitor: run 1 tests=1
+[========] Running 3 tests.
+[ RUN    ] Suite.first
+[     OK ] Suite.first (n/a)
+[ RUN    ] Suite.second
+[     OK ] Suite.second (n/a)
+[ RUN    ] other
+[     OK ] other (n/a)
+[========] 3 tests ran. (n/a)
+[ PASSED ] 3 tests.
+monitor: run 2 tests=3
+[exit code: 0]

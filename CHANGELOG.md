@@ -9,6 +9,10 @@
 - `EXPECT_NEAR`・`EXPECT_NEAR_REL`（`JiecTest_validateNEAR`・`JiecTest_validateNEARREL`）と、それぞれの `ASSERT_*` は、許容誤差が NaN のとき、値が等しくても失敗にして false を返すようにしました。以前は値が等しいと成功にしていました。8.2.0 で README に書いた「NaN の許容誤差の結果は実装依存」を、この動作の説明に置き換えました。関数の説明にも、負または NaN の許容誤差が失敗になることを書きました。
 - `jiec_quote`（`sys/sys.iec`）は、復帰（CR）・改行（LF）・タブ・改ページを `$R`・`$L`・`$T`・`$P` で書き、クォートした結果が収まるとき（`STRING_MAX_SIZE` - 1 文字以下）は切らずに返すようにしました。これまでは、その文字をそのまま入れ、収まる文字列でも `...` の分の余白を常に取って切っていました。`EXPECT_EQ_STRING` などの失敗メッセージの値の表示が変わります（改行を含む値が 1 行で出る、上限に近い長さの値が切られない）。テストの合否は変わりません。
 
+### 新機能 / New features
+
+- フィルタを追加しました（Google Test の `--gtest_filter`）。`-D "JIECUNIT_FILTER='Suite.*-Suite.slow'"` で、実行するテストを選びます。形式は Google Test と同じ（`:` 区切りのパターン、`*`・`?`、`-` の後ろは除外）で、プログラム名と照合し、`.` は `_` に一致します。実行の初めに `Note: JiecUnit filter = ...` と出し、`Running N tests.` と集計は選んだテストの数になります。1 件も選ばれないときは `Fatal error: the filter '...' matches none of the N tests.` で失敗します（Google Test と違います）。PLC では、`g_jiectest.filter` を書き換えて `g_jiecunit_rerun` を true にすると、ダウンロードし直さずに選ぶテストを変えられます。フィルタの長さは `JIECUNIT_FILTER_MAX_SIZE`（既定 128）です。
+
 ### 不具合の修正 / Bug fixes
 
 - `scripts/run_tests.py` は、別のディレクトリにある同名のスイート（`a/test.iec` と `b/test.iec` など）のコンパイル結果を同じファイルに並列に書いていました。別のファイル（`a__test.<ターゲット>.xml`）に書きます。同名のスイートがないときのファイル名は変わりません。
@@ -18,7 +22,8 @@
 
 ### その他 / Other
 
-- `sys/sys.iec` に `jiec_wildcard_match`（`*`・`?` のワイルドカードの照合）を追加しました。
+- `JiecTest_t` にフィールド `filter` を追加しました。グローバル変数は増やしていないので、構成を手で書いている場合も変更は要りません。
+- `sys/sys.iec` に `jiec_wildcard_match`（`*`・`?` のワイルドカードの照合）、`src/jiecunit_jiectest.iec` に `JiecTest_splitFilter`・`JiecTest_matchesSplitFilter`・`JiecTest_matchesFilter`・`JiecTest_matchesPatterns` を追加しました。
 
 ## 8.2.0 (2026-11-28)
 

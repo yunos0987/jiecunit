@@ -1,0 +1,19 @@
+// golden-args: -D "JIECUNIT_FILTER='no_such_test*'"
+// A filter that selects none of the listed tests is a fatal error (exit code
+// 1), so that a misspelled filter does not pass as a run of 0 tests.
+{#include <jiecunit.iec>}
+
+TEST_S(test_one)
+	EXPECT_TRUE(true);
+END_TEST_S
+
+TEST_S(test_two)
+	EXPECT_TRUE(true);
+END_TEST_S
+
+DEFINE_CONFIGURATION(
+	_JIEC_TESTNAMES_LIST_(
+		test_one,
+		test_two
+	)
+)

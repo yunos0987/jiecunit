@@ -11,6 +11,7 @@
   - [失敗の出力](#失敗の出力)
   - [サイクル数の上限](#サイクル数の上限)
   - [実行結果の変数と再実行（PLC）](#実行結果の変数と再実行plc)
+  - [実行するテストの選択と出力の量](#実行するテストの選択と出力の量)
   - [設定の上書き](#設定の上書き)
   - [JUnit XML](#junit-xml)
   - [Google Test との違い](#google-test-との違い)
@@ -226,12 +227,31 @@ level after filling
 | `g_jiecunit_result.all_passed` | 完了して失敗が無いとき true |
 | `g_jiecunit_result.elapsed_us` / `run_count` | 所要時間（us）／実行した回数 |
 | `g_jiecunit_rerun` | 完了した後に true にすると、すべてのテストをもう一度実行します（実行中に立てた要求は捨てます） |
+| `g_jiectest.filter` | 次の実行で選ぶテストのフィルタ（[フィルタ](#フィルタjiecunit_filter)）。初期値は `JIECUNIT_FILTER` |
 
 * 既定では、PLC を運転にするとすぐにテストを始めます。`JIECUNIT_MANUAL_START` を定義する（`-D JIECUNIT_MANUAL_START`）と、`g_jiecunit_rerun` を true にするまで何も実行しません（その間、`g_jiecunit_result.state` は 0 です）。
 
 * 再実行では、テストプログラムの変数は初期化されません（PLC のプログラムは、ダウンロードし直すまで初期化されないため）。テストごとに初期化したい状態はフィクスチャに置いてください。
 * ほかの POU から参照するときは `DECLARE_EXTERNAL_JIECUNIT_RESULT();` で `var_external` を宣言できます。
 * jier（`jiecc --run`）は、集計の後に `halt` で止まり、終了コードが結果を表します（合格 0、失敗 1）。`JIECUNIT_NO_HALT` を定義すると止まらず、PLC と同じく動き続けます。
+
+### 実行するテストの選択と出力の量
+
+Google Test の `--gtest_filter`・`--gtest_brief`・`--gtest_fail_fast` に当たる指定です。
+
+#### フィルタ（`JIECUNIT_FILTER`）
+
+```
+$ jiecc --run test/test.iec -I. -I./sys -D "JIECUNIT_FILTER='Suite.*-Suite.slow'"
+```
+
+* 形式は Google Test と同じ `正のパターン[-負のパターン]` です。パターンは `:` で区切り、`*` は 0 文字以上、`?` は 1 文字に一致します。正のパターンのどれかに一致し、負のパターンのどれにも一致しないテストだけを実行します。正のパターンが無ければ（`-Suite.slow` など）、負のパターンに一致しないテストをすべて実行します。大文字と小文字は区別します。
+* 照合の対象は**プログラム名**（一覧に書く名前。スイートなら `suite_name`、フィクスチャなら `F_name`）です。表示名（`suite.name`）はテストプログラムが実行されるまで分からないためです。フィルタの `.` は `_` に一致するので、`Suite.*`・`TankFixture.fills` のように表示名で書けます。そのため、`Mean.*` はスイートでないテスト `Mean_x` にも一致します。
+* フィルタを指定すると、実行の初めに `Note: JiecUnit filter = <フィルタ>` と出します。`Running N tests.`、集計、`g_jiecunit_result.num_of_tests` は、選んだテストの数です。選ばなかったテストは、実行も表示もしません（タスクに割り付けられているかの検査もしません）。
+* 一覧にテストがあるのに 1 件も選ばれないときは、`Fatal error: the filter '...' matches none of the N tests.` と出して失敗します（終了コード 1）。フィルタの書き誤りを、0 件の合格と見誤らないためです。
+* フィルタを指定したときは、選ばなかった名前について、一覧の重複（`Fatal error: program '...' is already registered.`）を検査しません。
+* PLC では、`g_jiectest.filter` を書き換えてから `g_jiecunit_rerun` を true にすると、ダウンロードし直さずに選ぶテストを変えられます（`g_jiectest.filter` の初期値は `JIECUNIT_FILTER` で、JiecUnitMain の最初のスキャンで設定します）。すべてのテストに戻すときは、`''` か `'*'` にします。
+* フィルタの照合は、テストの登録（最初のスキャン）で、一覧の名前ごとに文字単位で行います。テストの数とパターンの数が多い小さい PLC では、そのスキャンが長くなることがあります。フィルタが `''` か `'*'` のときは照合しません。
 
 ### 設定の上書き
 
@@ -252,6 +272,8 @@ level after filling
 | `JIECUNIT_NO_TEST_COUNT_CHECK` | （未定義） | 定義すると、テストの数と一覧の照合をしない |
 | `JIECUNIT_NO_HALT` | （未定義） | 定義すると、jier でも集計の後に止まらない |
 | `JIECUNIT_MANUAL_START` | （未定義） | 定義すると、`g_jiecunit_rerun` を true にするまでテストを始めない |
+| `JIECUNIT_FILTER` | `''` | 実行するテストを選ぶフィルタ（文字列リテラル。`-D "JIECUNIT_FILTER='Suite.*'"`） |
+| `JIECUNIT_FILTER_MAX_SIZE` | 128 | フィルタの長さ |
 
 小さい PLC では、`MAX_TESTS` と `CONSOLE_MAX_ROWS` を小さくするとメモリを減らせます。`MAX_TESTS` を一覧のテストの数より小さくすると、前処理のエラーになります。
 
@@ -282,7 +304,8 @@ PLC の `g_console` の行を古い順に書き出したテキストも変換で
 * `SCOPED_TRACE(text, stmt)` は、対象の文を引数に取ります（Google Test はスコープの終わりまで有効です）。見出しは `Google Test trace:` ではなく `JiecUnit trace:` です。
 * `EXPECT_NEAR_REL`（相対誤差）は JiecUnit のアサーションで、Google Test にはありません。`EXPECT_NEAR(a, b, rel_error * max(abs(a), abs(b)))` と同じ判定です（Google Test で相対誤差を書くときの形です）。そのため、値の片方が無限大なら許容値も無限大になり、`EXPECT_NEAR_REL(inf, 1.0, 0.1)` は成功します（`rel_error` が 0 なら、許容値は 0 × 無限大で NaN になり、失敗します）。
 * 許容誤差（`abs_error`・`rel_error`）に NaN を渡すと、値が等しくても失敗にして `The absolute error must not be NaN` などと表示します（`EXPECT_NEAR` と `EXPECT_NEAR_REL` で共通です）。負の許容誤差も、失敗にして `The absolute error must not be negative` などと表示します（Google Test は、同符号の無限大どうしなら成功にします）。
-* フィルタ、`DISABLED_`、シャッフル、繰り返し、パラメータ化テスト、モックはありません。
+* フィルタ（`JIECUNIT_FILTER`）は、表示名ではなくプログラム名と照合し、`.` を `_` とみなします。1 件も選ばれないときは失敗にします（Google Test は 0 件の実行として成功にします）。
+* `DISABLED_`、シャッフル、繰り返し、パラメータ化テスト、モックはありません。
 
 ### 7.x からの移行
 
