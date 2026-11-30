@@ -533,7 +533,7 @@ end
 (*{doc Record that the active test program runs in the current cycle.
 Called by the header of every test every time the active test runs. In its
 first run, it also records the kind, the position and the display name of
-the test, and prints the "[ RUN    ]" line.
+the test, and prints the "[ RUN    ]" line (not with JIECUNIT_BRIEF).
 @inout self The JiecTest_t structure.
 @input single_cycle True for a single-cycle test (TEST_S).
 @input file The source file of the test definition.
@@ -564,7 +564,9 @@ function JiecTest_enterTest: bool
 	if display_name <> '' then
 		self.tmp_display_name := display_name;
 	end_if;
+{#ifndef JIECUNIT_BRIEF}
 	JiecTest_print(self, jiec_concat('[ RUN    ] ', self.tmp_display_name));
+{#endif}
 end
 
 (*{doc Get the name of the active test shown in the results.

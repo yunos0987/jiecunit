@@ -253,6 +253,32 @@ $ jiecc --run test/test.iec -I. -I./sys -D "JIECUNIT_FILTER='Suite.*-Suite.slow'
 * PLC では、`g_jiectest.filter` を書き換えてから `g_jiecunit_rerun` を true にすると、ダウンロードし直さずに選ぶテストを変えられます（`g_jiectest.filter` の初期値は `JIECUNIT_FILTER` で、JiecUnitMain の最初のスキャンで設定します）。すべてのテストに戻すときは、`''` か `'*'` にします。
 * フィルタの照合は、テストの登録（最初のスキャン）で、一覧の名前ごとに文字単位で行います。テストの数とパターンの数が多い小さい PLC では、そのスキャンが長くなることがあります。フィルタが `''` か `'*'` のときは照合しません。
 
+#### 簡潔な出力（`JIECUNIT_BRIEF`）
+
+`-D JIECUNIT_BRIEF` を定義すると、成功したテストの行（`[ RUN    ]` と `[     OK ]`）を出しません。PLC の `g_console` は `CONSOLE_MAX_ROWS`（既定 1024）行で一巡し、テスト 1 件で最低 2 行を使うので、テストが多いと古い行が上書きされます。brief にすると、失敗とスキップだけが残ります。
+
+```
+Note: JiecUnit brief output (JIECUNIT_BRIEF): the passed tests are not shown.
+[========] Running 7 tests.
+tank_test.iec:46: Failure
+Expected equality of these values:
+  1
+  2
+[ FAILED ] Suite.fails (n/a)
+tank_test.iec:57: Skipped
+not on this target
+[ SKIPPED] skipped (n/a)
+[========] 7 tests ran. (n/a)
+[ PASSED ] 5 tests.
+[ SKIPPED] 1 tests.
+[ FAILED ] 1 tests, listed below.
+[ FAILED ] Suite.fails
+```
+
+* 失敗・スキップの詳細は、そのテストの `[ FAILED ]`・`[ SKIPPED]` の行の**前**に出ます（`[ RUN    ]` が無いため）。`[  ERROR ]`、`JIECUNIT_LOG` の行、集計、コンソールの警告は、brief でも出します。成功したテストの `JIECUNIT_LOG` の行も出ます。
+* 実行の初めの `Note:` の行は、brief の出力であることを示します。`scripts/jiecunit_to_junit.py` は brief の出力を変換しません（[JUnit XML](#junit-xml)）。
+* brief はコンパイル時の指定です。PLC で実行中に切り替えることはできません。
+
 ### 設定の上書き
 
 次の値は `-D NAME=VALUE`（`jiecc -D MAX_TESTS=64 ...`）で変えられます。
@@ -274,6 +300,7 @@ $ jiecc --run test/test.iec -I. -I./sys -D "JIECUNIT_FILTER='Suite.*-Suite.slow'
 | `JIECUNIT_MANUAL_START` | （未定義） | 定義すると、`g_jiecunit_rerun` を true にするまでテストを始めない |
 | `JIECUNIT_FILTER` | `''` | 実行するテストを選ぶフィルタ（文字列リテラル。`-D "JIECUNIT_FILTER='Suite.*'"`） |
 | `JIECUNIT_FILTER_MAX_SIZE` | 128 | フィルタの長さ |
+| `JIECUNIT_BRIEF` | （未定義） | 定義すると、成功したテストの行を出さない |
 
 小さい PLC では、`MAX_TESTS` と `CONSOLE_MAX_ROWS` を小さくするとメモリを減らせます。`MAX_TESTS` を一覧のテストの数より小さくすると、前処理のエラーになります。
 
@@ -291,6 +318,8 @@ $ python scripts/run_tests.py --run-only --junit-dir build/junit   # スイー�
 
 PLC の `g_console` の行を古い順に書き出したテキストも変換できます。`suite.name` のテストは `classname` が `suite` になります。
 
+`JIECUNIT_BRIEF` で実行した出力は変換しません（成功したテストの行が無く、失敗の行がどのテストのものかを決められないため）。`(run)` のエラーだけの XML を書き、終了コード 1 を返します。JUnit XML が要るときは、brief にせずに実行してください。
+
 ### Google Test との違い
 
 * ST にはクロージャや例外が無いため、フィクスチャは「構造体＋`F_SetUp`/`F_TearDown` 関数」の規約で、TearDown はテストが終わった次のサイクルで実行します。
@@ -305,6 +334,7 @@ PLC の `g_console` の行を古い順に書き出したテキストも変換で
 * `EXPECT_NEAR_REL`（相対誤差）は JiecUnit のアサーションで、Google Test にはありません。`EXPECT_NEAR(a, b, rel_error * max(abs(a), abs(b)))` と同じ判定です（Google Test で相対誤差を書くときの形です）。そのため、値の片方が無限大なら許容値も無限大になり、`EXPECT_NEAR_REL(inf, 1.0, 0.1)` は成功します（`rel_error` が 0 なら、許容値は 0 × 無限大で NaN になり、失敗します）。
 * 許容誤差（`abs_error`・`rel_error`）に NaN を渡すと、値が等しくても失敗にして `The absolute error must not be NaN` などと表示します（`EXPECT_NEAR` と `EXPECT_NEAR_REL` で共通です）。負の許容誤差も、失敗にして `The absolute error must not be negative` などと表示します（Google Test は、同符号の無限大どうしなら成功にします）。
 * フィルタ（`JIECUNIT_FILTER`）は、表示名ではなくプログラム名と照合し、`.` を `_` とみなします。1 件も選ばれないときは失敗にします（Google Test は 0 件の実行として成功にします）。
+* `JIECUNIT_BRIEF` は、`[ SKIPPED]` の結果行と、初めの `Note:` の行も出します（Google Test の `--gtest_brief` は、スキップしたテストの結果行を出しません）。
 * `DISABLED_`、シャッフル、繰り返し、パラメータ化テスト、モックはありません。
 
 ### 7.x からの移行

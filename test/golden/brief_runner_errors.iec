@@ -1,0 +1,5 @@
+// golden-args: -D JIECUNIT_BRIEF
+// The runner errors of runner_errors.iec with JIECUNIT_BRIEF: no RUN line is
+// printed for a test program that is not assigned to the task either; the
+// errors and the FAILED lines are printed.
+{#include "runner_errors.iec"}

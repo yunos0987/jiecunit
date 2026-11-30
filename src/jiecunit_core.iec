@@ -436,6 +436,10 @@ program {__func__:this_name} JiecUnitMain
 			puts(jiec_concat('Note: JiecUnit filter = ', _JIECTEST_.filter));
 			JiecTest_splitFilter(filter:=_JIECTEST_.filter, positive:=filter_positive, negative:=filter_negative);
 		end_if;
+{#ifdef JIECUNIT_BRIEF}
+		// Also tells scripts/jiecunit_to_junit.py that the run is brief.
+		puts('Note: JiecUnit brief output (JIECUNIT_BRIEF): the passed tests are not shown.');
+{#endif}
 		// register tests
 		num_of_listed_tests := 0;
 		for testname_index := 0 to MAX_TESTS - 1 do
@@ -480,7 +484,9 @@ program {__func__:this_name} JiecUnitMain
 				if _JIECTEST_.tmp_exec_count = 0 then
 					if JiecTest_currentCycle(_JIECTEST_) = 0 then
 						// The test program never ran, so it has not printed its RUN line.
+{#ifndef JIECUNIT_BRIEF}
 						puts(jiec_concat('[ RUN    ] ', _display_name()));
+{#endif}
 						_runner_error(jiec_concat('The program $'', _active_testname(), '$' was not found in active tasks.'));
 					else
 						_runner_error(jiec_concat('The program $'', _active_testname(), '$' did not run in cycle ', dint_to_string(JiecTest_currentCycle(_JIECTEST_)), '. Assign it to the task of JiecUnitMain.'));
@@ -541,8 +547,10 @@ program {__func__:this_name} JiecUnitMain
 			elsif _JIECTEST_.tmp_is_skipped then
 				inc(num_of_skipped_tests);
 				puts(jiec_concat('[ SKIPPED] ', _display_name(), ' ', _JIECUNIT_ELAPSED_TEXT(active_test_accumulated_time_in_us)));
+{#ifndef JIECUNIT_BRIEF}
 			else
 				puts(jiec_concat('[     OK ] ', _display_name(), ' ', _JIECUNIT_ELAPSED_TEXT(active_test_accumulated_time_in_us)));
+{#endif}
 			end_if;
 			_JIECUNIT_RESULT_.num_of_failed := num_of_failed_tests;
 			_JIECUNIT_RESULT_.num_of_skipped := num_of_skipped_tests;

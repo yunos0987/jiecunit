@@ -12,6 +12,7 @@
 ### 新機能 / New features
 
 - フィルタを追加しました（Google Test の `--gtest_filter`）。`-D "JIECUNIT_FILTER='Suite.*-Suite.slow'"` で、実行するテストを選びます。形式は Google Test と同じ（`:` 区切りのパターン、`*`・`?`、`-` の後ろは除外）で、プログラム名と照合し、`.` は `_` に一致します。実行の初めに `Note: JiecUnit filter = ...` と出し、`Running N tests.` と集計は選んだテストの数になります。1 件も選ばれないときは `Fatal error: the filter '...' matches none of the N tests.` で失敗します（Google Test と違います）。PLC では、`g_jiectest.filter` を書き換えて `g_jiecunit_rerun` を true にすると、ダウンロードし直さずに選ぶテストを変えられます。フィルタの長さは `JIECUNIT_FILTER_MAX_SIZE`（既定 128）です。
+- 簡潔な出力を追加しました（Google Test の `--gtest_brief`）。`-D JIECUNIT_BRIEF` で、成功したテストの `[ RUN    ]`・`[     OK ]` の行を出しません。PLC の `g_console` の行を節約できます。失敗・スキップの詳細と結果行、`[  ERROR ]`、`JIECUNIT_LOG`、集計は出します。実行の初めに `Note: JiecUnit brief output (JIECUNIT_BRIEF): ...` と出します。`scripts/jiecunit_to_junit.py` は、brief の出力を変換せず、`(run)` のエラーにします（終了コード 1）。
 
 ### 不具合の修正 / Bug fixes
 

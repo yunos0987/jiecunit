@@ -26,6 +26,11 @@ tests, a fatal registration error, an overflowed console buffer whose lines
 may be missing) is reported as an <error> of the test case "(run)" in the
 test suite "JiecUnit", and makes the exit code 1. The exit code is 0 for a
 complete run, and 2 for a usage error or an input file that cannot be read.
+The output of a run with JIECUNIT_BRIEF (announced by its "Note: JiecUnit
+brief output" line before the "Running" line) is not converted: it has no
+lines of the passed tests, and the lines of a failure come before the name of
+its test, so the lines cannot be assigned to the tests without guessing. Such
+a run gives only the error "(run)".
 Characters that XML cannot hold (the
 control characters other than tab, newline and carriage return) are replaced
 with "?".
@@ -50,6 +55,9 @@ _RUN_RE = re.compile(r'^\[ RUN    \] (.+)$')
 _RESULT_RE = re.compile(r'\[(     OK | FAILED | SKIPPED)\] (.+) \((\d+)us\)$|\[(     OK | FAILED | SKIPPED)\] (.+) \(n/a\)$')
 _ERROR_RE = re.compile(r'^\[  ERROR \] (.*)$')
 _WARNING_RE = re.compile(r'^\[ WARNING\] (.*)$')
+_BRIEF_NOTE_RE = re.compile(r'^Note: JiecUnit brief output \(JIECUNIT_BRIEF\)')
+_BRIEF_PROBLEM = ('the output is brief (JIECUNIT_BRIEF): the passed tests are not listed. '
+                  'Convert the output of a run without JIECUNIT_BRIEF.')
 _FATAL_RE = re.compile(r'^Fatal error: (.*)$')
 _POSITION_RE = re.compile(r'^(?:.*:\d+: )?Failure(?: \(cycle \d+\))?$')
 _SKIP_POSITION_RE = re.compile(r'^(?:.*:\d+: )?Skipped(?: \(cycle \d+\))?$')
@@ -109,6 +117,9 @@ def parse(lines, default_class):
     """
     lines = [l.rstrip('\r') for l in lines]
     state = _Run()
+    # The brief note comes before the "Running" line of its run, so it is
+    # kept outside the run and handed over to the run that starts next.
+    brief_note = False
     for line in lines:
         current = state.current
         if current is not None and current.status is None:
@@ -141,10 +152,15 @@ def parse(lines, default_class):
             continue
 
         # Outside a test.
+        if _BRIEF_NOTE_RE.match(line):
+            brief_note = True
+            continue
         m = _RUNNING_RE.match(line)
         if m:
             state = _Run()
             state.expected_count = int(m.group(1))
+            state.brief = brief_note
+            brief_note = False
             continue
         m = _FATAL_RE.match(line)
         if m:
@@ -183,6 +199,8 @@ def parse(lines, default_class):
                 m = regex.match(line)
                 if m:
                     state.summary[key] = int(m.group(1))
+    if state.brief:
+        return [], [_BRIEF_PROBLEM]
     return state.tests, state.result_problems()
 
 
@@ -197,6 +215,7 @@ class _Run(object):
         self.finished = False
         self.ran_count = None
         self.summary = {}
+        self.brief = False
 
     def open_test(self, display_name, default_class):
         self.current = TestCase(display_name, default_class)
@@ -427,6 +446,19 @@ def self_test():
     xml, problems = convert('[========] Running 2 tests.\n[ RUN    ] a\n[========] 9 tests ran.\n[     OK ] a (n/a)\n[ RUN    ] b\n[     OK ] b (n/a)\n[========] 2 tests ran. (n/a)\n', 'f')
     _check(any('summary' in p or 'no result' in p for p in problems), problems)
     _check(ET.fromstring(xml).get('errors') != '0', xml)
+    # A brief run is not converted; a full run after it is (the note belongs to
+    # the run that follows it only).
+    brief = ('Note: JiecUnit brief output (JIECUNIT_BRIEF): the passed tests are not shown.\n'
+             '[========] Running 2 tests.\na.iec:1: Failure\nFailed\n[ FAILED ] t (n/a)\n'
+             '[========] 2 tests ran. (n/a)\n[ PASSED ] 1 tests.\n[ FAILED ] 1 tests, listed below.\n[ FAILED ] t\n')
+    xml, problems = convert(brief, 'f')
+    _check(problems == [_BRIEF_PROBLEM], problems)
+    _check([c.get('classname') for c in ET.fromstring(xml).iter('testcase')] == ['JiecUnit'], xml)
+    xml, problems = convert(brief + first, 'f')
+    _check(problems == [] and ET.fromstring(xml).get('tests') == '1', problems)
+    # A filter note before the run is not a problem.
+    xml, problems = convert('Note: JiecUnit filter = t*\n' + first, 'f')
+    _check(problems == [], problems)
     print('OK: jiecunit_to_junit self-test passed.')
     return 0
 
