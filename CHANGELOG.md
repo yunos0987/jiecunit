@@ -16,6 +16,10 @@
 - `jiec_time_remainder`（`sys/sys_conv.iec`）は、単位を 2 倍ずつ大きくする回数に DINT の範囲の上限を付けていたため、小さい単位でとても遅くなっていました（`jiec_time_remainder(T#1d, T#0.000001ms)` は jier で 200 秒以内に終わりませんでした）。上限を外しました。結果は変わりません。
 - `time_to_literal`（`sys/sys_conv.iec`）は、TIME の最小値（-2^63 ns）の符号を反転する計算で TIME の範囲を超えていました。先に 1 日を取り出してから反転します。jier の TIME はあふれないので、jier ではこれまでも正しい結果でした（PLC では確かめていません）。
 
+### その他 / Other
+
+- `sys/sys.iec` に `jiec_wildcard_match`（`*`・`?` のワイルドカードの照合）を追加しました。
+
 ## 8.2.0 (2026-11-28)
 
 ### 動作の変更 / Behavior changes
