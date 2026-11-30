@@ -1,0 +1,4 @@
+// golden-args: -D JIECUNIT_FAIL_FAST -D JIECUNIT_BRIEF
+// fail_fast.iec with JIECUNIT_BRIEF: the skipped tests print only their
+// SKIPPED lines.
+{#include "fail_fast.iec"}

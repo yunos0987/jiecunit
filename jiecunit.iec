@@ -1034,6 +1034,10 @@
 		return;
 	end_if;
 	JiecTest_enterTest(self:=_JIECTEST_, single_cycle:=single_, file:=__FILE__, line:=__LINE__, display_name:=display_name_);
+	// (The test ends in JiecTest_enterTest when it is skipped by JIECUNIT_FAIL_FAST.)
+	if not JiecTest_isActive(_JIECTEST_) then
+		return;
+	end_if;
 }
 
 // The header of a test program with a fixture (internal). The program has the
@@ -1076,6 +1080,11 @@
 			JiecTest_deactivate(_JIECTEST_);
 			return;
 		end_if;
+	end_if;
+	// (The test ends in JiecTest_enterTest when it is skipped by
+	// JIECUNIT_FAIL_FAST: no SetUp, no body and no TearDown.)
+	if not JiecTest_isActive(_JIECTEST_) then
+		return;
 	end_if;
 }
 

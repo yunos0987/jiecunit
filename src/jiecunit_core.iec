@@ -544,6 +544,14 @@ program {__func__:this_name} JiecUnitMain
 				failed_testnames[num_of_failed_tests] := _display_name();
 				inc(num_of_failed_tests);
 				puts(jiec_concat('[ FAILED ] ', _display_name(), ' ', _JIECUNIT_ELAPSED_TEXT(active_test_accumulated_time_in_us)));
+{#ifdef JIECUNIT_FAIL_FAST}
+				// Skip the tests that have not started (each one still runs
+				// for one cycle, to report itself as skipped by its name).
+				if (not _JIECTEST_.skip_remaining) and (_active_test_index() < _num_of_tests() - 1) then
+					_JIECTEST_.skip_remaining := true;
+					puts(jiec_concat('Note: JIECUNIT_FAIL_FAST: the remaining ', dint_to_string(_num_of_tests() - 1 - _active_test_index()), ' tests are skipped.'));
+				end_if;
+{#endif}
 			elsif _JIECTEST_.tmp_is_skipped then
 				inc(num_of_skipped_tests);
 				puts(jiec_concat('[ SKIPPED] ', _display_name(), ' ', _JIECUNIT_ELAPSED_TEXT(active_test_accumulated_time_in_us)));

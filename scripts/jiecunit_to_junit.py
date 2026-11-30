@@ -456,6 +456,17 @@ def self_test():
     _check([c.get('classname') for c in ET.fromstring(xml).iter('testcase')] == ['JiecUnit'], xml)
     xml, problems = convert(brief + first, 'f')
     _check(problems == [] and ET.fromstring(xml).get('tests') == '1', problems)
+    # JIECUNIT_FAIL_FAST: a Note line between the tests, and skipped tests
+    # without a reason.
+    fail_fast = ('[========] Running 2 tests.\n[ RUN    ] t\na.iec:1: Failure\nFailed\n[ FAILED ] t (n/a)\n'
+                 'Note: JIECUNIT_FAIL_FAST: the remaining 1 tests are skipped.\n'
+                 '[ RUN    ] S.u\n[ SKIPPED] S.u (n/a)\n[========] 2 tests ran. (n/a)\n[ PASSED ] 0 tests.\n'
+                 '[ SKIPPED] 1 tests.\n[ FAILED ] 1 tests, listed below.\n[ FAILED ] t\n')
+    xml, problems = convert(fail_fast, 'f')
+    _check(problems == [], problems)
+    skipped_case = [c for c in ET.fromstring(xml).iter('testcase') if c.get('name') == 'u'][0]
+    _check(skipped_case.find('skipped') is not None and skipped_case.find('skipped').get('message') is None, xml)
+    _check(skipped_case.find('system-out') is None, xml)
     # A filter note before the run is not a problem.
     xml, problems = convert('Note: JiecUnit filter = t*\n' + first, 'f')
     _check(problems == [], problems)

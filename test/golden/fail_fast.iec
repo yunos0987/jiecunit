@@ -1,0 +1,61 @@
+// golden-args: -D JIECUNIT_FAIL_FAST
+// JIECUNIT_FAIL_FAST: after the first failed test, a Note line tells how many
+// tests remain, and each of them is reported as skipped (RUN and SKIPPED
+// lines, no reason) without running its SetUp, body or TearDown. The exit code
+// is 1.
+{#include <jiecunit.iec>}
+
+type
+	Fx: struct
+		value: dint;
+	end
+end
+
+function Fx_SetUp
+	JIECUNIT_DECLARE_HELPER();
+	var_in_out
+		fixture: Fx;
+	end
+	FAIL('the SetUp must not run');
+end
+
+function Fx_TearDown
+	JIECUNIT_DECLARE_HELPER();
+	var_in_out
+		fixture: Fx;
+	end
+	FAIL('the TearDown must not run');
+end
+
+TEST_S(passes)
+	EXPECT_TRUE(true);
+END_TEST_S
+
+TEST_M(fails)
+	if CURRENT_CYCLE() = 1 then
+		EXPECT_EQ_INT(1, 2);
+		EOT();
+	end_if;
+END_TEST_M
+
+TEST_F_S(Fx, skipped)
+	FAIL('the body must not run');
+END_TEST_S
+
+TEST_M(Suite, skipped)
+	FAIL('the body must not run');
+END_TEST_M
+
+TEST_S(also_skipped)
+	FAIL('the body must not run');
+END_TEST_S
+
+DEFINE_CONFIGURATION(
+	_JIEC_TESTNAMES_LIST_(
+		passes,
+		fails,
+		Fx_skipped,
+		Suite_skipped,
+		also_skipped
+	)
+)

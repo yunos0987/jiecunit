@@ -279,6 +279,28 @@ not on this target
 * 実行の初めの `Note:` の行は、brief の出力であることを示します。`scripts/jiecunit_to_junit.py` は brief の出力を変換しません（[JUnit XML](#junit-xml)）。
 * brief はコンパイル時の指定です。PLC で実行中に切り替えることはできません。
 
+#### 最初の失敗で止める（`JIECUNIT_FAIL_FAST`）
+
+`-D JIECUNIT_FAIL_FAST` を定義すると、テストが 1 件失敗した時点で、残りのテストを実行せずにスキップとして報告します。jier は 1 秒に 50 サイクル程度しか実行できないので、失敗が分かった後の待ち時間を減らせます。
+
+```
+[ FAILED ] fails (n/a)
+Note: JIECUNIT_FAIL_FAST: the remaining 3 tests are skipped.
+[ RUN    ] Fx.skipped
+[ SKIPPED] Fx.skipped (n/a)
+...
+[========] 5 tests ran. (n/a)
+[ PASSED ] 1 tests.
+[ SKIPPED] 3 tests.
+[ FAILED ] 1 tests, listed below.
+[ FAILED ] fails
+```
+
+* 失敗したテストの結果行の直後に、`Note:` の行を 1 回出します（残りが無ければ出しません）。`[  ERROR ]`（タスクの割り付けの誤りなど）も失敗です。
+* 残りのテストは、SetUp・本体・TearDown を実行せず、`[ RUN    ]`（brief では出ません）と `[ SKIPPED]` の行だけを出して、集計のスキップに数えます。スキップの理由の行は出しません。表示名を出すため、残りのテストも 1 件につき 1 サイクルずつ実行の順番が回ります。
+* 残りのテストのプログラムがタスクに割り付けられていないときは、従来どおり `[  ERROR ]` と `[ FAILED ]` になります（構成の誤りを隠さないため）。
+* FAIL_FAST はコンパイル時の指定です。PLC で実行中に切り替えることはできません。
+
 ### 設定の上書き
 
 次の値は `-D NAME=VALUE`（`jiecc -D MAX_TESTS=64 ...`）で変えられます。
@@ -301,6 +323,7 @@ not on this target
 | `JIECUNIT_FILTER` | `''` | 実行するテストを選ぶフィルタ（文字列リテラル。`-D "JIECUNIT_FILTER='Suite.*'"`） |
 | `JIECUNIT_FILTER_MAX_SIZE` | 128 | フィルタの長さ |
 | `JIECUNIT_BRIEF` | （未定義） | 定義すると、成功したテストの行を出さない |
+| `JIECUNIT_FAIL_FAST` | （未定義） | 定義すると、最初の失敗の後のテストを実行せずにスキップにする |
 
 小さい PLC では、`MAX_TESTS` と `CONSOLE_MAX_ROWS` を小さくするとメモリを減らせます。`MAX_TESTS` を一覧のテストの数より小さくすると、前処理のエラーになります。
 
@@ -335,6 +358,7 @@ PLC の `g_console` の行を古い順に書き出したテキストも変換で
 * 許容誤差（`abs_error`・`rel_error`）に NaN を渡すと、値が等しくても失敗にして `The absolute error must not be NaN` などと表示します（`EXPECT_NEAR` と `EXPECT_NEAR_REL` で共通です）。負の許容誤差も、失敗にして `The absolute error must not be negative` などと表示します（Google Test は、同符号の無限大どうしなら成功にします）。
 * フィルタ（`JIECUNIT_FILTER`）は、表示名ではなくプログラム名と照合し、`.` を `_` とみなします。1 件も選ばれないときは失敗にします（Google Test は 0 件の実行として成功にします）。
 * `JIECUNIT_BRIEF` は、`[ SKIPPED]` の結果行と、初めの `Note:` の行も出します（Google Test の `--gtest_brief` は、スキップしたテストの結果行を出しません）。
+* `JIECUNIT_FAIL_FAST` は、残りのテストの数を `Note:` の行で示し、スキップした各テストに理由の行を出しません。
 * `DISABLED_`、シャッフル、繰り返し、パラメータ化テスト、モックはありません。
 
 ### 7.x からの移行

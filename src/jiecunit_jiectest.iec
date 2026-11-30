@@ -533,13 +533,16 @@ end
 (*{doc Record that the active test program runs in the current cycle.
 Called by the header of every test every time the active test runs. In its
 first run, it also records the kind, the position and the display name of
-the test, and prints the "[ RUN    ]" line (not with JIECUNIT_BRIEF).
+the test, and prints the "[ RUN    ]" line (not with JIECUNIT_BRIEF). If the
+remaining tests are skipped (skip_remaining, JIECUNIT_FAIL_FAST), the first
+run marks the test as skipped, deactivates it and returns false: the caller
+must not run the SetUp or the body when the test is no longer active.
 @inout self The JiecTest_t structure.
 @input single_cycle True for a single-cycle test (TEST_S).
 @input file The source file of the test definition.
 @input line The source line of the test definition.
 @input display_name The name shown in the results (suite.name); empty for the program name.
-@return True in the first run of the test (then the fixture is set up).}*)
+@return True in the first run of the test (then the fixture is set up), unless the test has been skipped.}*)
 function JiecTest_enterTest: bool
 	_PROLOGUE_OF_FUNCTION_()
 	var_in_out self: JiecTest_t; end
@@ -567,6 +570,13 @@ function JiecTest_enterTest: bool
 {#ifndef JIECUNIT_BRIEF}
 	JiecTest_print(self, jiec_concat('[ RUN    ] ', self.tmp_display_name));
 {#endif}
+	if self.skip_remaining then
+		// JIECUNIT_FAIL_FAST after a failure: the test ends as skipped before
+		// its SetUp and its body.
+		self.tmp_is_skipped := true;
+		JiecTest_deactivate(self);
+		JiecTest_enterTest := false;
+	end_if;
 end
 
 (*{doc Get the name of the active test shown in the results.
