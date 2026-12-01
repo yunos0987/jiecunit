@@ -1,0 +1,24 @@
+[========] Running 4 tests.
+[ RUN    ] test_mean
+[     OK ] test_mean (n/a)
+[ RUN    ] test_RunningMean
+[     OK ] test_RunningMean (n/a)
+[ RUN    ] Mean.of_negative_values
+[     OK ] Mean.of_negative_values (n/a)
+[ RUN    ] RunningMeanFixture.follows_the_samples
+[     OK ] RunningMeanFixture.follows_the_samples (n/a)
+[========] 4 tests ran. (n/a)
+[ PASSED ] 4 tests.
+[========] Running 4 tests.
+[ RUN    ] test_mean
+[     OK ] test_mean (n/a)
+[ RUN    ] test_RunningMean
+[     OK ] test_RunningMean (n/a)
+[ RUN    ] Mean.of_negative_values
+[     OK ] Mean.of_negative_values (n/a)
+[ RUN    ] RunningMeanFixture.follows_the_samples
+[     OK ] RunningMeanFixture.follows_the_samples (n/a)
+[========] 4 tests ran. (n/a)
+[ PASSED ] 4 tests.
+monitor: run 2 all_passed=true
+[exit code: 0]

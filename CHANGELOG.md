@@ -21,6 +21,7 @@
 - `scripts/check_golden.py` は、タイムアウトしたケースで jiecc だけを終了させていたため、jiepp などの子プロセスが出力を握ったままだと、タイムアウトを過ぎても止まらず、Ctrl-C も効きませんでした。子プロセスも含めて終了させ（Windows は `taskkill /T`、POSIX はプロセスグループ。POSIX は未確認）、出力の待ち時間に上限（5 秒）を付けました。`run_tests.py` と `check_golden.py` に `--self-test` を追加し、`run_tests.py` のゴールデンの段で実行します。
 - `jiec_time_remainder`（`sys/sys_conv.iec`）は、単位を 2 倍ずつ大きくする回数に DINT の範囲の上限を付けていたため、小さい単位でとても遅くなっていました（`jiec_time_remainder(T#1d, T#0.000001ms)` は jier で 200 秒以内に終わりませんでした）。上限を外しました。結果は変わりません。
 - `time_to_literal`（`sys/sys_conv.iec`）は、TIME の最小値（-2^63 ns）の符号を反転する計算で TIME の範囲を超えていました。先に 1 日を取り出してから反転します。jier の TIME はあふれないので、jier ではこれまでも正しい結果でした（PLC では確かめていません）。
+- `samples/sample.iec` のテスト `test_RunningMean`・`RunningMeanFixture.follows_the_samples` が、PLC で再実行（`g_jiecunit_rerun`）すると失敗していました。テストプログラムの変数の FB のインスタンスが、前の実行の値を保っていたためです。`samples/sample_pous.iec` の `RunningMean` に入力 `reset` を加え、テストは最初のサイクルで `reset:=true` で呼びます。再実行を確かめるゴールデンのケース `test/golden/sample_rerun.iec` を追加しました。
 
 ### その他 / Other
 

@@ -26,7 +26,10 @@ TEST_S(test_mean)
 	EXPECT_EQ_DOUBLE(-3.0, mean(dats, 4));
 END_TEST_S
 
-(*{doc A multiple-cycle test sample of the RunningMean function block.}*)
+(*{doc A multiple-cycle test sample of the RunningMean function block.
+The variables of a test program, rm_instance too, keep their values when the
+tests run again on a PLC (g_jiecunit_rerun), so the test resets rm_instance in
+its first cycle.}*)
 TEST_M(test_RunningMean)
 	var
 		rm_instance: RunningMean;
@@ -34,16 +37,16 @@ TEST_M(test_RunningMean)
 		ss: dint;
 	end
 	case CURRENT_CYCLE() of
-	0: // 1st cycle.
-		rm_instance(value:=2.0, mean_value=>mv, sample_size=>ss);
+	0: // 1st cycle: discard the samples of a previous run.
+		rm_instance(value:=2.0, reset:=true, mean_value=>mv, sample_size=>ss);
 		ASSERT_EQ_DOUBLE(2.0, mv);
 		ASSERT_EQ_DINT(1, ss);
-	1: // 2nd cycle.
-		rm_instance(value:=4.0, mean_value=>mv, sample_size=>ss);
+	1: // 2nd cycle. (An input keeps its value until it is assigned again.)
+		rm_instance(value:=4.0, reset:=false, mean_value=>mv, sample_size=>ss);
 		ASSERT_EQ_DOUBLE(3.0, mv);
 		ASSERT_EQ_DINT(2, ss);
 	2: // 3rd cycle.; end of the test cycle.
-		rm_instance(value:=9.0, mean_value=>mv, sample_size=>ss);
+		rm_instance(value:=9.0, reset:=false, mean_value=>mv, sample_size=>ss);
 		ASSERT_EQ_DOUBLE(5.0, mv);
 		ASSERT_EQ_DINT(3, ss);
 		// End Of the Test.
@@ -93,14 +96,16 @@ function RunningMeanFixture_TearDown
 	fixture.samples[0] := 0.0;
 end
 
-(*{doc A multiple-cycle test with a fixture: the results show RunningMeanFixture.follows_the_samples.}*)
+(*{doc A multiple-cycle test with a fixture: the results show RunningMeanFixture.follows_the_samples.
+The fixture is cleared before each run of the test, but rm_instance, a
+variable of the test program, is not: the test resets it in its first cycle.}*)
 TEST_F_M(RunningMeanFixture, follows_the_samples)
 	var
 		rm_instance: RunningMean;
 		mv: lreal;
 		ss: dint;
 	end
-	rm_instance(value:=fixture.samples[CURRENT_CYCLE()], mean_value=>mv, sample_size=>ss);
+	rm_instance(value:=fixture.samples[CURRENT_CYCLE()], reset:=CURRENT_CYCLE() = 0, mean_value=>mv, sample_size=>ss);
 	EXPECT_EQ_DINT(CURRENT_CYCLE() + 1, ss);
 	if CURRENT_CYCLE() = 2 then
 		EXPECT_DOUBLE_EQ(5.0, mv);
