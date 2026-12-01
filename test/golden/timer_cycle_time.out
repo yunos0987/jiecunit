@@ -1,0 +1,8 @@
+[========] Running 2 tests.
+[ RUN    ] test_ton_expires_after_its_preset_time
+[     OK ] test_ton_expires_after_its_preset_time (n/a)
+[ RUN    ] test_ton_wait_for_the_output
+[     OK ] test_ton_wait_for_the_output (n/a)
+[========] 2 tests ran. (n/a)
+[ PASSED ] 2 tests.
+[exit code: 0]

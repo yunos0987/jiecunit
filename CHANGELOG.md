@@ -23,6 +23,13 @@
 - `time_to_literal`（`sys/sys_conv.iec`）は、TIME の最小値（-2^63 ns）の符号を反転する計算で TIME の範囲を超えていました。先に 1 日を取り出してから反転します。jier の TIME はあふれないので、jier ではこれまでも正しい結果でした（PLC では確かめていません）。
 - `samples/sample.iec` のテスト `test_RunningMean`・`RunningMeanFixture.follows_the_samples` が、PLC で再実行（`g_jiecunit_rerun`）すると失敗していました。テストプログラムの変数の FB のインスタンスが、前の実行の値を保っていたためです。`samples/sample_pous.iec` の `RunningMean` に入力 `reset` を加え、テストは最初のサイクルで `reset:=true` で呼びます。再実行を確かめるゴールデンのケース `test/golden/sample_rerun.iec` を追加しました。
 
+### ドキュメント / Documentation
+
+- README に「自分のプロジェクトで使う」の節を追加しました。プロジェクトの構成の例、jier での実行（`-I` の指定、相対パス、終了コード）、グローバル変数の宣言（`DEFINE_CONFIGURATION` の引数に 1 行に 1 つ）、テスト名とほかの POU の名前の衝突を説明します。
+- README に「タイマを使うテスト」の節を追加しました。jier の `--cycle-time`（Jiecc 9.8.0）でタイマが切れるサイクルを毎回同じにする方法と、PLC で出力を待って確かめる書き方を説明します。ゴールデンのケース `test/golden/timer_cycle_time.iec` を追加しました。
+- README の再実行の説明に、テストプログラムの FB のインスタンスとグローバル変数も初期化されないことと、最初のサイクルで初期化する書き方を加えました。
+- README に「よくあるエラー」の節を追加しました。jier で出る主なエラーの文面と原因の表です。`src/jiecunit_core.iec` の、構成が無いときにエラーになる行の前に、その意味のコメントを加えました。
+
 ### その他 / Other
 
 - `JiecTest_t` にフィールド `test_filter`・`skip_remaining` を追加しました。グローバル変数は増やしていないので、構成を手で書いている場合も変更は要りません。
