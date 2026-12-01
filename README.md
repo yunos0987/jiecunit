@@ -251,6 +251,7 @@ $ jiecc --run test/test.iec -I. -I./sys -D "JIECUNIT_FILTER='Suite.*-Suite.slow'
 * 一覧にテストがあるのに 1 件も選ばれないときは、`Fatal error: the filter '...' matches none of the N tests.` と出して失敗します（終了コード 1）。フィルタの書き誤りを、0 件の合格と見誤らないためです。
 * フィルタを指定したときは、選ばなかった名前について、一覧の重複（`Fatal error: program '...' is already registered.`）を検査しません。
 * PLC では、`g_jiectest.filter` を書き換えてから `g_jiecunit_rerun` を true にすると、ダウンロードし直さずに選ぶテストを変えられます（`g_jiectest.filter` の初期値は `JIECUNIT_FILTER` で、JiecUnitMain の最初のスキャンで設定します）。すべてのテストに戻すときは、`''` か `'*'` にします。
+* フィルタの長さは `JIECUNIT_FILTER_MAX_SIZE`（既定 128）文字までです。これより長いフィルタを `-D` で渡すと、jier では実行時のエラー（`string length ... exceeds the declared type`）になります。PLC のツールで `g_jiectest.filter` に書く場合は、ツールによっては切り詰められることがあるので、`Note: JiecUnit filter = ...` の行で実際に使われたフィルタを確かめてください。
 * フィルタの照合は、テストの登録（最初のスキャン）で、一覧の名前ごとに文字単位で行います。テストの数とパターンの数が多い小さい PLC では、そのスキャンが長くなることがあります。フィルタが `''` か `'*'` のときは照合しません。
 
 #### 簡潔な出力（`JIECUNIT_BRIEF`）
