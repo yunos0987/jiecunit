@@ -95,6 +95,7 @@ DEFINE_CONFIGURATION(
 		test_jiectest_testname,
 		test_jiectest_failure,
 		test_jiectest_matches_filter,
+		test_jiectest_split_filter,
 		// optional message
 		test_optional_message,
 		test_deprecated_msg_aliases,

@@ -164,10 +164,12 @@ def parse(lines, default_class):
             continue
         m = _FATAL_RE.match(line)
         if m:
-            # A fatal registration error comes before the "Running" line of its run.
+            # A fatal registration error comes before the "Running" line of its run,
+            # and ends that run: a brief note before it does not belong to the next run.
             if state.finished or state.expected_count is None:
                 state = _Run()
             state.problems.append('fatal error: ' + m.group(1))
+            brief_note = False
             continue
         m = _WARNING_RE.match(line)
         if m:
@@ -179,13 +181,17 @@ def parse(lines, default_class):
                 state.problems.append('test {} started after the summary of the run'.format(m.group(1)))
             state.open_test(m.group(1), default_class)
             continue
+        # In a brief run (not converted), the errors and the result lines are
+        # outside a test as printed: they are not problems of their own.
         m = _ERROR_RE.match(line)
         if m:
-            state.problems.append('error outside a test: ' + m.group(1))
+            if not state.brief:
+                state.problems.append('error outside a test: ' + m.group(1))
             continue
         m = _RESULT_RE.search(line)
         if m and not _FAILED_NAME_RE.match(line):
-            state.problems.append('result line outside a test: ' + line)
+            if not state.brief:
+                state.problems.append('result line outside a test: ' + line)
             continue
         m = _RAN_RE.match(line)
         if m:
@@ -200,7 +206,8 @@ def parse(lines, default_class):
                 if m:
                     state.summary[key] = int(m.group(1))
     if state.brief:
-        return [], [_BRIEF_PROBLEM]
+        # The other problems of the run (a console warning, ...) are kept.
+        return [], [_BRIEF_PROBLEM] + state.problems
     return state.tests, state.result_problems()
 
 
@@ -467,6 +474,14 @@ def self_test():
     skipped_case = [c for c in ET.fromstring(xml).iter('testcase') if c.get('name') == 'u'][0]
     _check(skipped_case.find('skipped') is not None and skipped_case.find('skipped').get('message') is None, xml)
     _check(skipped_case.find('system-out') is None, xml)
+    # A brief run that ends in a fatal error before its "Running" line does
+    # not make the next run brief.
+    xml, problems = convert('Note: JiecUnit brief output (JIECUNIT_BRIEF): the passed tests are not shown.\n'
+                            "Fatal error: the filter 'x' matches none of the 1 tests.\n" + first, 'f')
+    _check(problems == [] and ET.fromstring(xml).get('tests') == '1', problems)
+    # The problems of a brief run are kept with the brief problem.
+    _, problems = convert(brief + '[ WARNING] The console buffer is full (CONSOLE_MAX_ROWS=8); older lines may have been overwritten.\n', 'f')
+    _check(len(problems) == 2 and problems[0] == _BRIEF_PROBLEM and 'console buffer' in problems[1], problems)
     # A filter note before the run is not a problem.
     xml, problems = convert('Note: JiecUnit filter = t*\n' + first, 'f')
     _check(problems == [], problems)

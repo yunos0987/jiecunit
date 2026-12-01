@@ -11,7 +11,7 @@
 
 ### 新機能 / New features
 
-- フィルタを追加しました（Google Test の `--gtest_filter`）。`-D "JIECUNIT_FILTER='Suite.*-Suite.slow'"` で、実行するテストを選びます。形式は Google Test と同じ（`:` 区切りのパターン、`*`・`?`、`-` の後ろは除外）で、プログラム名と照合し、`.` は `_` に一致します。実行の初めに `Note: JiecUnit filter = ...` と出し、`Running N tests.` と集計は選んだテストの数になります。1 件も選ばれないときは `Fatal error: the filter '...' matches none of the N tests.` で失敗します（Google Test と違います）。PLC では、`g_jiectest.filter` を書き換えて `g_jiecunit_rerun` を true にすると、ダウンロードし直さずに選ぶテストを変えられます。フィルタの長さは `JIECUNIT_FILTER_MAX_SIZE`（既定 128）です。
+- フィルタを追加しました（Google Test の `--gtest_filter`）。`-D "JIECUNIT_FILTER='Suite.*-Suite.slow'"` で、実行するテストを選びます。形式は Google Test と同じ（`:` 区切りのパターン、`*`・`?`、`-` の後ろは除外）で、プログラム名と照合し、`.` は `_` に一致します。実行の初めに `Note: JiecUnit filter = ...` と出し、`Running N tests.` と集計は選んだテストの数になります。1 件も選ばれないときは `Fatal error: the filter '...' matches none of the N tests.` で失敗します（Google Test と違います）。PLC では、`g_jiectest.test_filter` を書き換えて `g_jiecunit_rerun` を true にすると、ダウンロードし直さずに選ぶテストを変えられます。フィルタの長さは `JIECUNIT_FILTER_MAX_SIZE`（既定 128）です。
 - 簡潔な出力を追加しました（Google Test の `--gtest_brief`）。`-D JIECUNIT_BRIEF` で、成功したテストの `[ RUN    ]`・`[     OK ]` の行を出しません。PLC の `g_console` の行を節約できます。失敗・スキップの詳細と結果行、`[  ERROR ]`、`JIECUNIT_LOG`、集計は出します。実行の初めに `Note: JiecUnit brief output (JIECUNIT_BRIEF): ...` と出します。`scripts/jiecunit_to_junit.py` は、brief の出力を変換せず、`(run)` のエラーにします（終了コード 1）。
 - 最初の失敗で止める指定を追加しました（Google Test の `--gtest_fail_fast`）。`-D JIECUNIT_FAIL_FAST` で、テストが失敗したら `Note: JIECUNIT_FAIL_FAST: the remaining N tests are skipped.` と出し、残りのテストを SetUp・本体・TearDown を実行せずにスキップとして報告します（`[ RUN    ]` と `[ SKIPPED]`。理由の行は出しません）。
 
@@ -24,7 +24,7 @@
 
 ### その他 / Other
 
-- `JiecTest_t` にフィールド `filter`・`skip_remaining` を追加しました。グローバル変数は増やしていないので、構成を手で書いている場合も変更は要りません。
+- `JiecTest_t` にフィールド `test_filter`・`skip_remaining` を追加しました。グローバル変数は増やしていないので、構成を手で書いている場合も変更は要りません。
 - `JiecTest_enterTest` は、`skip_remaining` が true のとき（FAIL_FAST で残りのテストをスキップするとき）、テストをスキップにして非活性にし、false を返します。テストの見出し（`TEST_S` などのマクロ）は、`JiecTest_enterTest` の後でテストが非活性なら戻ります。テストの見出しを手で書いて `JiecTest_enterTest` を呼んでいる場合は、同じ判定を足さないと、FAIL_FAST でスキップしたテストの本体が実行されます。
 - `sys/sys.iec` に `jiec_wildcard_match`（`*`・`?` のワイルドカードの照合）、`src/jiecunit_jiectest.iec` に `JiecTest_splitFilter`・`JiecTest_matchesSplitFilter`・`JiecTest_matchesFilter`・`JiecTest_matchesPatterns` を追加しました。
 

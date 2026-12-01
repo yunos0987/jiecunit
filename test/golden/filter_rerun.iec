@@ -1,5 +1,5 @@
 // golden-args: -D JIECUNIT_NO_HALT -D JIECUNIT_MANUAL_START -D "JIECUNIT_FILTER='ignored_*'" --max-cycles 200
-// On a PLC, g_jiectest.filter selects the tests of the next run. JiecUnitMain
+// On a PLC, g_jiectest.test_filter selects the tests of the next run. JiecUnitMain
 // sets it to JIECUNIT_FILTER in its first scan, before the manual start, so a
 // filter written by a PLC tool before the first run is kept. A monitor program
 // (as the PLC tools would do) sets the filter and starts the run, then runs
@@ -28,13 +28,13 @@ program monitor
 	end
 	if monitor_step = 0 then
 		// JiecUnitMain has run its first scan before this program.
-		puts(jiec_concat('monitor: initial filter = ', _JIECTEST_.filter));
-		_JIECTEST_.filter := 'Suite.*-*second';
+		puts(jiec_concat('monitor: initial filter = ', _JIECTEST_.test_filter));
+		_JIECTEST_.test_filter := 'Suite.*-*second';
 		_JIECUNIT_RERUN_ := true;
 		monitor_step := 1;
 	elsif (monitor_step = 1) and (_JIECUNIT_RESULT_.state = 2) then
 		puts(jiec_concat('monitor: run ', dint_to_string(_JIECUNIT_RESULT_.run_count), ' tests=', dint_to_string(_JIECUNIT_RESULT_.num_of_tests)));
-		_JIECTEST_.filter := '*';
+		_JIECTEST_.test_filter := '*';
 		_JIECUNIT_RERUN_ := true;
 		monitor_step := 2;
 	elsif (monitor_step = 2) and (_JIECUNIT_RESULT_.state = 1) then

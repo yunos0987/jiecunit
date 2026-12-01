@@ -371,7 +371,7 @@ program {__func__:this_name} JiecUnitMain
 		testname_index: dint;
 		testname: string[TESTNAME_MAX_SIZE];
 		register_result: dint;
-		// The filter: g_jiectest.filter is set to JIECUNIT_FILTER in the first
+		// The filter: g_jiectest.test_filter is set to JIECUNIT_FILTER in the first
 		// scan, and split once per run.
 		filter_initialized: bool := false;
 		is_filtered: bool;
@@ -400,7 +400,7 @@ program {__func__:this_name} JiecUnitMain
 	// The initial filter, set before the first run starts (also with
 	// JIECUNIT_MANUAL_START, so that a filter written before the start is kept).
 	if not filter_initialized then
-		_JIECTEST_.filter := JIECUNIT_FILTER;
+		_JIECTEST_.test_filter := JIECUNIT_FILTER;
 		filter_initialized := true;
 	end_if;
 	if done then
@@ -431,10 +431,10 @@ program {__func__:this_name} JiecUnitMain
 		_initialize();
 		// The filter selects the tests to register. It is split once, and
 		// not matched at all when it selects every test.
-		is_filtered := (_JIECTEST_.filter <> '') and (_JIECTEST_.filter <> '*');
+		is_filtered := (_JIECTEST_.test_filter <> '') and (_JIECTEST_.test_filter <> '*');
 		if is_filtered then
-			puts(jiec_concat('Note: JiecUnit filter = ', _JIECTEST_.filter));
-			JiecTest_splitFilter(filter:=_JIECTEST_.filter, positive:=filter_positive, negative:=filter_negative);
+			puts(jiec_concat('Note: JiecUnit filter = ', _JIECTEST_.test_filter));
+			JiecTest_splitFilter(filter_text:=_JIECTEST_.test_filter, positive_patterns:=filter_positive, negative_patterns:=filter_negative);
 		end_if;
 {#ifdef JIECUNIT_BRIEF}
 		// Also tells scripts/jiecunit_to_junit.py that the run is brief.
@@ -449,7 +449,7 @@ program {__func__:this_name} JiecUnitMain
 				register_result := 0;
 				if not is_filtered then
 					register_result := _register(testname);
-				elsif JiecTest_matchesSplitFilter(positive:=filter_positive, negative:=filter_negative, test_name:=testname) then
+				elsif JiecTest_matchesSplitFilter(positive_patterns:=filter_positive, negative_patterns:=filter_negative, test_name:=testname) then
 					register_result := _register(testname);
 				end_if;
 				if register_result = -1 then
@@ -464,7 +464,7 @@ program {__func__:this_name} JiecUnitMain
 		// A filter that selects none of the listed tests is an error: a
 		// misspelled filter must not pass as a run of 0 tests.
 		if is_filtered and (num_of_listed_tests > 0) and _no_tests() then
-			puts(jiec_concat('Fatal error: the filter $'', _JIECTEST_.filter, '$' matches none of the ', dint_to_string(num_of_listed_tests), ' tests.'));
+			puts(jiec_concat('Fatal error: the filter $'', _JIECTEST_.test_filter, '$' matches none of the ', dint_to_string(num_of_listed_tests), ' tests.'));
 			_bye(1);
 		end_if;
 		puts(jiec_concat('[========] Running ', dint_to_string(_num_of_tests()), ' tests.'));

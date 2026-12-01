@@ -227,7 +227,7 @@ level after filling
 | `g_jiecunit_result.all_passed` | 完了して失敗が無いとき true |
 | `g_jiecunit_result.elapsed_us` / `run_count` | 所要時間（us）／実行した回数 |
 | `g_jiecunit_rerun` | 完了した後に true にすると、すべてのテストをもう一度実行します（実行中に立てた要求は捨てます） |
-| `g_jiectest.filter` | 次の実行で選ぶテストのフィルタ（[フィルタ](#フィルタjiecunit_filter)）。初期値は `JIECUNIT_FILTER` |
+| `g_jiectest.test_filter` | 次の実行で選ぶテストのフィルタ（[フィルタ](#フィルタjiecunit_filter)）。初期値は `JIECUNIT_FILTER` |
 
 * 既定では、PLC を運転にするとすぐにテストを始めます。`JIECUNIT_MANUAL_START` を定義する（`-D JIECUNIT_MANUAL_START`）と、`g_jiecunit_rerun` を true にするまで何も実行しません（その間、`g_jiecunit_result.state` は 0 です）。
 
@@ -246,12 +246,12 @@ $ jiecc --run test/test.iec -I. -I./sys -D "JIECUNIT_FILTER='Suite.*-Suite.slow'
 ```
 
 * 形式は Google Test と同じ `正のパターン[-負のパターン]` です。パターンは `:` で区切り、`*` は 0 文字以上、`?` は 1 文字に一致します。正のパターンのどれかに一致し、負のパターンのどれにも一致しないテストだけを実行します。正のパターンが無ければ（`-Suite.slow` など）、負のパターンに一致しないテストをすべて実行します。大文字と小文字は区別します。
-* 照合の対象は**プログラム名**（一覧に書く名前。スイートなら `suite_name`、フィクスチャなら `F_name`）です。表示名（`suite.name`）はテストプログラムが実行されるまで分からないためです。フィルタの `.` は `_` に一致するので、`Suite.*`・`TankFixture.fills` のように表示名で書けます。そのため、`Mean.*` はスイートでないテスト `Mean_x` にも一致します。
+* 照合の対象は**プログラム名**（一覧に書く名前。スイートなら `suite_name`、フィクスチャなら `F_name`）です。表示名（`suite.name`）はテストプログラムが実行されるまで分からないためです。フィルタの `.` は `_` に一致するので、`Suite.*`・`TankFixture.fills` のように表示名で書けます。そのため、`Motor.*` は、スイート `Motor` のテストのほか、名前が `Motor_` で始まるほかのスイートのテスト（スイート `Motor_Fast` のテスト。プログラム名 `Motor_Fast_x`）や、スイートでないテスト `Motor_x` にも一致します。負のパターン `-Motor.*` も、それらを除きます。分けたいときは、`Motor.*-Motor_Fast.*` のように除くか、`Motor.a:Motor.b` のようにテスト名まで書きます。
 * フィルタを指定すると、実行の初めに `Note: JiecUnit filter = <フィルタ>` と出します。`Running N tests.`、集計、`g_jiecunit_result.num_of_tests` は、選んだテストの数です。選ばなかったテストは、実行も表示もしません（タスクに割り付けられているかの検査もしません）。
 * 一覧にテストがあるのに 1 件も選ばれないときは、`Fatal error: the filter '...' matches none of the N tests.` と出して失敗します（終了コード 1）。フィルタの書き誤りを、0 件の合格と見誤らないためです。
 * フィルタを指定したときは、選ばなかった名前について、一覧の重複（`Fatal error: program '...' is already registered.`）を検査しません。
-* PLC では、`g_jiectest.filter` を書き換えてから `g_jiecunit_rerun` を true にすると、ダウンロードし直さずに選ぶテストを変えられます（`g_jiectest.filter` の初期値は `JIECUNIT_FILTER` で、JiecUnitMain の最初のスキャンで設定します）。すべてのテストに戻すときは、`''` か `'*'` にします。
-* フィルタの長さは `JIECUNIT_FILTER_MAX_SIZE`（既定 128）文字までです。これより長いフィルタを `-D` で渡すと、jier では実行時のエラー（`string length ... exceeds the declared type`）になります。PLC のツールで `g_jiectest.filter` に書く場合は、ツールによっては切り詰められることがあるので、`Note: JiecUnit filter = ...` の行で実際に使われたフィルタを確かめてください。
+* PLC では、`g_jiectest.test_filter` を書き換えてから `g_jiecunit_rerun` を true にすると、ダウンロードし直さずに選ぶテストを変えられます（`g_jiectest.test_filter` の初期値は `JIECUNIT_FILTER` で、JiecUnitMain の最初のスキャンで設定します）。すべてのテストに戻すときは、`''` か `'*'` にします。
+* フィルタの長さは `JIECUNIT_FILTER_MAX_SIZE`（既定 128）文字までです。これより長いフィルタを `-D` で渡すと、jier では実行時のエラー（`string length ... exceeds the declared type`）になります。PLC のツールで `g_jiectest.test_filter` に書く場合は、ツールによっては切り詰められることがあるので、`Note: JiecUnit filter = ...` の行で実際に使われたフィルタを確かめてください。
 * フィルタの照合は、テストの登録（最初のスキャン）で、一覧の名前ごとに文字単位で行います。テストの数とパターンの数が多い小さい PLC では、そのスキャンが長くなることがあります。フィルタが `''` か `'*'` のときは照合しません。
 
 #### 簡潔な出力（`JIECUNIT_BRIEF`）
@@ -342,7 +342,7 @@ $ python scripts/run_tests.py --run-only --junit-dir build/junit   # スイー�
 
 PLC の `g_console` の行を古い順に書き出したテキストも変換できます。`suite.name` のテストは `classname` が `suite` になります。
 
-`JIECUNIT_BRIEF` で実行した出力は変換しません（成功したテストの行が無く、失敗の行がどのテストのものかを決められないため）。`(run)` のエラーだけの XML を書き、終了コード 1 を返します。JUnit XML が要るときは、brief にせずに実行してください。
+`JIECUNIT_BRIEF` で実行した出力は変換しません（成功したテストの行が無く、失敗の行がどのテストのものかを決められないため）。`(run)` のエラーだけの XML を書き、終了コード 1 を返します。JUnit XML が要るときは、brief にせずに実行してください。PLC の `g_console` が一巡して、実行の初めの `Note:` の行が上書きされた出力は、brief と見分けられません（コンソールの警告などの問題として報告します）。
 
 ### Google Test との違い
 
@@ -357,7 +357,7 @@ PLC の `g_console` の行を古い順に書き出したテキストも変換で
 * `SCOPED_TRACE(text, stmt)` は、対象の文を引数に取ります（Google Test はスコープの終わりまで有効です）。見出しは `Google Test trace:` ではなく `JiecUnit trace:` です。
 * `EXPECT_NEAR_REL`（相対誤差）は JiecUnit のアサーションで、Google Test にはありません。`EXPECT_NEAR(a, b, rel_error * max(abs(a), abs(b)))` と同じ判定です（Google Test で相対誤差を書くときの形です）。そのため、値の片方が無限大なら許容値も無限大になり、`EXPECT_NEAR_REL(inf, 1.0, 0.1)` は成功します（`rel_error` が 0 なら、許容値は 0 × 無限大で NaN になり、失敗します）。
 * 許容誤差（`abs_error`・`rel_error`）に NaN を渡すと、値が等しくても失敗にして `The absolute error must not be NaN` などと表示します（`EXPECT_NEAR` と `EXPECT_NEAR_REL` で共通です）。負の許容誤差も、失敗にして `The absolute error must not be negative` などと表示します（Google Test は、同符号の無限大どうしなら成功にします）。
-* フィルタ（`JIECUNIT_FILTER`）は、表示名ではなくプログラム名と照合し、`.` を `_` とみなします。1 件も選ばれないときは失敗にします（Google Test は 0 件の実行として成功にします）。
+* フィルタ（`JIECUNIT_FILTER`）は、表示名ではなくプログラム名と照合し、`.` を `_` とみなします（`Motor.*` は、スイート `Motor_Fast` のテストにも一致します）。1 件も選ばれないときは失敗にします（Google Test は 0 件の実行として成功にします）。
 * `JIECUNIT_BRIEF` は、`[ SKIPPED]` の結果行と、初めの `Note:` の行も出します（Google Test の `--gtest_brief` は、スキップしたテストの結果行を出しません）。
 * `JIECUNIT_FAIL_FAST` は、残りのテストの数を `Note:` の行で示し、スキップした各テストに理由の行を出しません。
 * `DISABLED_`、シャッフル、繰り返し、パラメータ化テスト、モックはありません。

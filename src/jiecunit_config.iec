@@ -92,7 +92,7 @@
 // The filter that selects the tests to run, as a string literal (like
 // --gtest_filter of Google Test): -D "JIECUNIT_FILTER='Suite.*-Suite.slow'".
 // The empty string selects every test. It is the initial value of
-// g_jiectest.filter, which can be changed before a rerun on a PLC.
+// g_jiectest.test_filter, which can be changed before a rerun on a PLC.
 {#ifndef JIECUNIT_FILTER}
 {#define JIECUNIT_FILTER ''}
 {#endif}

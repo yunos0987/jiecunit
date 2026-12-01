@@ -76,7 +76,7 @@ type
 		(*{doc The total number of failed assertions of all tests.}*)
 		num_of_failures: dint;
 		(*{doc The filter that selects the tests of the next run (see JiecTest_splitFilter). JiecUnitMain sets it to JIECUNIT_FILTER in its first scan; a PLC tool can change it before setting g_jiecunit_rerun. JiecTest_initialize keeps it.}*)
-		filter: string[JIECUNIT_FILTER_MAX_SIZE];
+		test_filter: string[JIECUNIT_FILTER_MAX_SIZE];
 		(*{doc Whether the tests that have not started are skipped instead of run (set by JiecUnitMain after a failure with JIECUNIT_FAIL_FAST).}*)
 		skip_remaining: bool;
 	end
@@ -1003,43 +1003,43 @@ end
 (*{doc Whether a test name matches one of the patterns separated by colons.
 Each pattern is matched with jiec_wildcard_match. An empty pattern (between
 two colons, or the whole list when it is empty) matches only an empty name.
-@input patterns The patterns separated by colons.
+@input pattern_list The patterns separated by colons.
 @input test_name The program name of the test.
 @return True if the name matches one of the patterns.}*)
 function JiecTest_matchesPatterns: bool
 	_PROLOGUE_OF_FUNCTION_()
 	var_input
 		(*{doc The patterns separated by colons.}*)
-		patterns: string[JIECUNIT_FILTER_MAX_SIZE];
+		pattern_list: string[JIECUNIT_FILTER_MAX_SIZE];
 		(*{doc The program name of the test.}*)
 		test_name: string[TESTNAME_MAX_SIZE];
 	end
 	var_temp
-		rest: string[JIECUNIT_FILTER_MAX_SIZE];
+		rest_patterns: string[JIECUNIT_FILTER_MAX_SIZE];
 		pattern_str: string[JIECUNIT_FILTER_MAX_SIZE];
 		rest_size: dint;
 		colon_pos: dint;
 		is_last: bool;
 	end
 	JiecTest_matchesPatterns := false;
-	rest := patterns;
+	rest_patterns := pattern_list;
 	is_last := false;
 	while not is_last do
-		colon_pos := jiec_find(rest, ':');
-		rest_size := len(rest);
+		colon_pos := jiec_find(rest_patterns, ':');
+		rest_size := len(rest_patterns);
 		if colon_pos = 0 then
-			pattern_str := rest;
+			pattern_str := rest_patterns;
 			is_last := true;
 		else
 			// (mid is not called with a length of 0.)
 			pattern_str := '';
 			if colon_pos > 1 then
-				pattern_str := mid(rest, _jiec_to_strpos(colon_pos - 1), 1);
+				pattern_str := mid(rest_patterns, _jiec_to_strpos(colon_pos - 1), 1);
 			end_if;
 			if colon_pos < rest_size then
-				rest := mid(rest, _jiec_to_strpos(rest_size - colon_pos), _jiec_to_strpos(colon_pos + 1));
+				rest_patterns := mid(rest_patterns, _jiec_to_strpos(rest_size - colon_pos), _jiec_to_strpos(colon_pos + 1));
 			else
-				rest := '';
+				rest_patterns := '';
 			end_if;
 		end_if;
 		if jiec_wildcard_match(pattern_str, test_name) then
@@ -1057,54 +1057,54 @@ names of the tests (suite_name), which have no dots, so that Suite.name and
 Suite.* select the tests of a suite as they are shown. Without positive
 patterns, the positive list is a star (every name). Call it once and pass the
 lists to JiecTest_matchesSplitFilter for every test.
-@input filter The filter.
-@inout positive Receives the positive patterns separated by colons.
-@inout negative Receives the negative patterns separated by colons (empty when there are none).
+@input filter_text The filter.
+@inout positive_patterns Receives the positive patterns separated by colons.
+@inout negative_patterns Receives the negative patterns separated by colons (empty when there are none).
 @return Always returns true.}*)
 function JiecTest_splitFilter: bool
 	_PROLOGUE_OF_FUNCTION_()
 	var_input
 		(*{doc The filter.}*)
-		filter: string[JIECUNIT_FILTER_MAX_SIZE];
+		filter_text: string[JIECUNIT_FILTER_MAX_SIZE];
 	end
 	var_in_out
 		(*{doc Receives the positive patterns separated by colons.}*)
-		positive: string[JIECUNIT_FILTER_MAX_SIZE];
+		positive_patterns: string[JIECUNIT_FILTER_MAX_SIZE];
 		(*{doc Receives the negative patterns separated by colons (empty when there are none).}*)
-		negative: string[JIECUNIT_FILTER_MAX_SIZE];
+		negative_patterns: string[JIECUNIT_FILTER_MAX_SIZE];
 	end
 	var_temp
-		normalized: string[JIECUNIT_FILTER_MAX_SIZE];
+		normalized_filter: string[JIECUNIT_FILTER_MAX_SIZE];
 		filter_char: string[8];
 		filter_size: dint;
 		char_index: dint;
 		dash_pos: dint;
 	end
 	// A dot matches an underscore: program names have no dots.
-	normalized := '';
-	filter_size := len(filter);
+	normalized_filter := '';
+	filter_size := len(filter_text);
 	for char_index := 1 to filter_size do
-		filter_char := mid(filter, 1, _jiec_to_strpos(char_index));
+		filter_char := mid(filter_text, 1, _jiec_to_strpos(char_index));
 		if filter_char = '.' then
 			filter_char := '_';
 		end_if;
-		normalized := jiec_concat(normalized, filter_char);
+		normalized_filter := jiec_concat(normalized_filter, filter_char);
 	end_for;
 	// The first dash separates the positive patterns from the negative ones.
-	dash_pos := jiec_find(normalized, '-');
-	positive := normalized;
-	negative := '';
+	dash_pos := jiec_find(normalized_filter, '-');
+	positive_patterns := normalized_filter;
+	negative_patterns := '';
 	if dash_pos > 0 then
-		positive := '';
+		positive_patterns := '';
 		if dash_pos > 1 then
-			positive := mid(normalized, _jiec_to_strpos(dash_pos - 1), 1);
+			positive_patterns := mid(normalized_filter, _jiec_to_strpos(dash_pos - 1), 1);
 		end_if;
 		if dash_pos < filter_size then
-			negative := mid(normalized, _jiec_to_strpos(filter_size - dash_pos), _jiec_to_strpos(dash_pos + 1));
+			negative_patterns := mid(normalized_filter, _jiec_to_strpos(filter_size - dash_pos), _jiec_to_strpos(dash_pos + 1));
 		end_if;
 	end_if;
-	if positive = '' then
-		positive := '*';
+	if positive_patterns = '' then
+		positive_patterns := '*';
 	end_if;
 	JiecTest_splitFilter := true;
 end
@@ -1112,23 +1112,23 @@ end
 (*{doc Whether a test is selected by a filter split with JiecTest_splitFilter.
 The test is selected if its name matches one of the positive patterns and
 none of the negative ones.
-@input positive The positive patterns separated by colons.
-@input negative The negative patterns separated by colons (empty when there are none).
+@input positive_patterns The positive patterns separated by colons.
+@input negative_patterns The negative patterns separated by colons (empty when there are none).
 @input test_name The program name of the test.
 @return True if the test is selected.}*)
 function JiecTest_matchesSplitFilter: bool
 	_PROLOGUE_OF_FUNCTION_()
 	var_input
 		(*{doc The positive patterns separated by colons.}*)
-		positive: string[JIECUNIT_FILTER_MAX_SIZE];
+		positive_patterns: string[JIECUNIT_FILTER_MAX_SIZE];
 		(*{doc The negative patterns separated by colons (empty when there are none).}*)
-		negative: string[JIECUNIT_FILTER_MAX_SIZE];
+		negative_patterns: string[JIECUNIT_FILTER_MAX_SIZE];
 		(*{doc The program name of the test.}*)
 		test_name: string[TESTNAME_MAX_SIZE];
 	end
-	JiecTest_matchesSplitFilter := JiecTest_matchesPatterns(patterns:=positive, test_name:=test_name);
-	if JiecTest_matchesSplitFilter and (negative <> '') then
-		JiecTest_matchesSplitFilter := not JiecTest_matchesPatterns(patterns:=negative, test_name:=test_name);
+	JiecTest_matchesSplitFilter := JiecTest_matchesPatterns(pattern_list:=positive_patterns, test_name:=test_name);
+	if JiecTest_matchesSplitFilter and (negative_patterns <> '') then
+		JiecTest_matchesSplitFilter := not JiecTest_matchesPatterns(pattern_list:=negative_patterns, test_name:=test_name);
 	end_if;
 end
 
@@ -1136,23 +1136,23 @@ end
 See JiecTest_splitFilter for the form of the filter. To check many tests
 against one filter, split it once with JiecTest_splitFilter and call
 JiecTest_matchesSplitFilter for each test.
-@input filter The filter.
+@input filter_text The filter.
 @input test_name The program name of the test.
 @return True if the test is selected.}*)
 function JiecTest_matchesFilter: bool
 	_PROLOGUE_OF_FUNCTION_()
 	var_input
 		(*{doc The filter.}*)
-		filter: string[JIECUNIT_FILTER_MAX_SIZE];
+		filter_text: string[JIECUNIT_FILTER_MAX_SIZE];
 		(*{doc The program name of the test.}*)
 		test_name: string[TESTNAME_MAX_SIZE];
 	end
 	var_temp
-		positive: string[JIECUNIT_FILTER_MAX_SIZE];
-		negative: string[JIECUNIT_FILTER_MAX_SIZE];
+		positive_patterns: string[JIECUNIT_FILTER_MAX_SIZE];
+		negative_patterns: string[JIECUNIT_FILTER_MAX_SIZE];
 	end
-	JiecTest_splitFilter(filter:=filter, positive:=positive, negative:=negative);
-	JiecTest_matchesFilter := JiecTest_matchesSplitFilter(positive:=positive, negative:=negative, test_name:=test_name);
+	JiecTest_splitFilter(filter_text:=filter_text, positive_patterns:=positive_patterns, negative_patterns:=negative_patterns);
+	JiecTest_matchesFilter := JiecTest_matchesSplitFilter(positive_patterns:=positive_patterns, negative_patterns:=negative_patterns, test_name:=test_name);
 end
 
 // ------------------------ Define validator functions ------------------------ //
