@@ -12,6 +12,7 @@ TEST_S(test_no_text)
 	EXPECT_LT_INT(a, 2);
 	EXPECT_TRUE(flag);
 	EXPECT_NEAR(1.5, x, 0.1);
+	EXPECT_EQ(5, a);
 END_TEST_S
 
 DEFINE_CONFIGURATION(

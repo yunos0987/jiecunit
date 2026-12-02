@@ -15,6 +15,10 @@ The difference between 1.5 and 1.0 is 0.5, which exceeds 0.1, where
 1.5 evaluates to 1.5,
 1.0 evaluates to 1.0, and
 0.1 evaluates to 0.1.
+test/golden/failure_formats_no_text.iec:15: Failure
+Expected equality of these values:
+  (expected)
+  (actual)
 [ FAILED ] test_no_text (n/a)
 [========] 1 tests ran. (n/a)
 [ PASSED ] 0 tests.

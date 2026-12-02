@@ -1,4 +1,4 @@
-[========] Running 5 tests.
+[========] Running 6 tests.
 [ RUN    ] test_near_nan
 test/golden/failure_formats_more.iec:12: Failure
 The difference between nan_value and 1.0 is nan, which exceeds 0.5, where
@@ -79,12 +79,24 @@ Expected: has substring 'bd'
   Actual: 'abc'
 a message
 [ FAILED ] test_array_and_substring (n/a)
-[========] 5 tests ran. (n/a)
+[ RUN    ] test_generic_eq
+test/golden/failure_formats_more.iec:73: Failure
+Expected equality of these values:
+  GoldenValveState#Open
+  state_value
+test/golden/failure_formats_more.iec:74: Failure
+Expected equality of these values:
+  GoldenValveState#Closed
+  state_value
+a message
+[ FAILED ] test_generic_eq (n/a)
+[========] 6 tests ran. (n/a)
 [ PASSED ] 0 tests.
-[ FAILED ] 5 tests, listed below.
+[ FAILED ] 6 tests, listed below.
 [ FAILED ] test_near_nan
 [ FAILED ] test_string_quoting
 [ FAILED ] test_other_types
 [ FAILED ] test_ulp
 [ FAILED ] test_array_and_substring
+[ FAILED ] test_generic_eq
 [exit code: 1]

@@ -62,12 +62,25 @@ TEST_S(test_array_and_substring)
 	EXPECT_STR_CONTAINS('abc', 'bd', 'a message');
 END_TEST_S
 
+type
+	GoldenValveState: (Closed, Opening, Open);
+end
+
+TEST_S(test_generic_eq)
+	var
+		state_value: GoldenValveState := GoldenValveState#Opening;
+	end
+	EXPECT_EQ(GoldenValveState#Open, state_value);
+	EXPECT_EQ(GoldenValveState#Closed, state_value, 'a message');
+END_TEST_S
+
 DEFINE_CONFIGURATION(
 	_JIEC_TESTNAMES_LIST_(
 		test_near_nan,
 		test_string_quoting,
 		test_other_types,
 		test_ulp,
-		test_array_and_substring
+		test_array_and_substring,
+		test_generic_eq
 	)
 )

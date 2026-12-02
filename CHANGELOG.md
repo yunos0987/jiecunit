@@ -15,6 +15,8 @@
 - 簡潔な出力を追加しました（Google Test の `--gtest_brief`）。`-D JIECUNIT_BRIEF` で、成功したテストの `[ RUN    ]`・`[     OK ]` の行を出しません。PLC の `g_console` の行を節約できます。失敗・スキップの詳細と結果行、`[  ERROR ]`、`JIECUNIT_LOG`、集計は出します。実行の初めに `Note: JiecUnit brief output (JIECUNIT_BRIEF): ...` と出します。`scripts/jiecunit_to_junit.py` は、brief の出力を変換せず、`(run)` のエラーにします（終了コード 1）。
 - 最初の失敗で止める指定を追加しました（Google Test の `--gtest_fail_fast`）。`-D JIECUNIT_FAIL_FAST` で、テストが失敗したら `Note: JIECUNIT_FAIL_FAST: the remaining N tests are skipped.` と出し、残りのテストを SetUp・本体・TearDown を実行せずにスキップとして報告します（`[ RUN    ]` と `[ SKIPPED]`。理由の行は出しません）。
 
+- 型を問わない `EXPECT_EQ(expected, actual)`・`ASSERT_EQ` を追加しました。`(expected) = (actual)` で比べるので、列挙型など `EXPECT_EQ_<T>` の無い型に使えます。失敗では `Expected equality of these values:` と 2 つの式のテキストを出し、値は出しません（ST に任意の型の値を文字列にする手段が無いため。`JIECUNIT_NO_EXPRESSION_TEXT` では `(expected)`・`(actual)`）。検証関数 `JiecTest_validateEQ` を `src/jiectest_validate_bool.iec` に追加しました。
+
 ### 不具合の修正 / Bug fixes
 
 - `scripts/run_tests.py` は、別のディレクトリにある同名のスイート（`a/test.iec` と `b/test.iec` など）のコンパイル結果を同じファイルに並列に書いていました。別のファイル（`a__test.<ターゲット>.xml`）に書きます。同名のスイートがないときのファイル名は変わりません。

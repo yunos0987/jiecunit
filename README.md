@@ -203,6 +203,7 @@ END_TEST_S
 |---|---|
 | `EXPECT_TRUE(c)` / `EXPECT_FALSE(c)` | 条件が真／偽 |
 | `EXPECT_EQ_<T>(expected, actual)` / `EXPECT_NE_<T>` | 等しい／等しくない |
+| `EXPECT_EQ(expected, actual)` | `(expected) = (actual)` が真（型を問わない。列挙型など、`EXPECT_EQ_<T>` の無い型に使う。失敗では式のテキストだけを出し、値は出さない） |
 | `EXPECT_LT_<T>(a, b)` / `LE` / `GE` / `GT` | 大小（`BOOL` とビット列の型を除く） |
 | `EXPECT_NEAR(a, b, abs_error)` | 差の絶対値が `abs_error` 以下 |
 | `EXPECT_NEAR_REL(a, b, rel_error)` | 差の絶対値が `rel_error * max(abs(a), abs(b))` 以下（`EXPECT_NEAR(a, b, rel_error * max(abs(a), abs(b)))` と同じ。無限大の扱いも同じ） |
@@ -474,6 +475,7 @@ jier（`jiecc --run`）で出る主なエラーと、その原因です。
 * フィルタ（`JIECUNIT_FILTER`）は、表示名ではなくプログラム名と照合し、`.` を `_` とみなします（`Motor.*` は、スイート `Motor_Fast` のテストにも一致します）。1 件も選ばれないときは失敗にします（Google Test は 0 件の実行として成功にします）。
 * `JIECUNIT_BRIEF` は、`[ SKIPPED]` の結果行と、初めの `Note:` の行も出します（Google Test の `--gtest_brief` は、スキップしたテストの結果行を出しません）。
 * `JIECUNIT_FAIL_FAST` は、残りのテストの数を `Note:` の行で示し、スキップした各テストに理由の行を出しません。
+* `EXPECT_EQ(expected, actual)` は `=` で比べ、失敗では式のテキストだけを出します（Google Test は値も出します。ST には、任意の型の値を文字列にする手段が無いためです）。値も見たいときは、型ごとの `EXPECT_EQ_<T>` を使います。
 * `DISABLED_`、シャッフル、繰り返し、パラメータ化テスト、モックはありません。
 
 ### 7.x からの移行
@@ -765,7 +767,7 @@ $ jiecc -I.. -I..\sys ..\test\test.iec -o .\test.xml -t codesys
 | `EQ_TIME`/`NE_TIME` | ✓ | ― | ✓ | ― | ✓ |
 | `LT_TIME`/`LE_TIME`/`GE_TIME`/`GT_TIME` | ✓ | ✓ | ✓ | ― | ✓ |
 | `DATE`/`TOD`/`DT` | ✓ | ― | ✓ | ― | ✓ |
-| `NEAR`/`NEAR_REL`/`DOUBLE_EQ`/`FLOAT_EQ`、`EQ_ARRAY_<T>`（`<T>` の対応は上と同じ）、`STR_CONTAINS` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `NEAR`/`NEAR_REL`/`DOUBLE_EQ`/`FLOAT_EQ`、`EQ_ARRAY_<T>`（`<T>` の対応は上と同じ）、`STR_CONTAINS`、型を問わない `EQ`（`=` で比べられる型） | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 所要時間の表示 | ✓ | ✓ | `(n/a)` | `(n/a)` | `(n/a)` |
 
 ### 各メーカーのIEC 61131-3言語サポート状況

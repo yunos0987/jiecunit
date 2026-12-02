@@ -246,6 +246,11 @@
 	end_if}
 {#define _VALIDATE_NEAR_REL_MSG(die, val1, val2, rel_error, message, text1, text2, text3)   _VALIDATE_NEAR_REL_(die, val1, val2, rel_error, message, text1, text2, text3)}
 
+{#define _VALIDATE_EQ_ANY_MSG(die_, expected_, actual_, message_, expected_text_, actual_text_)
+	if not JiecTest_validateEQ(self:=_JIECTEST_, is_equal:=(expected_) = (actual_), message:=message_, die:=die_, file:=__FILE__, line:=__LINE__, expected_text:=expected_text_, actual_text:=actual_text_) then
+		_ON_FAILED_ACTION(die_);
+	end_if}
+
 {#define _VALIDATE_FAILURE_(die_, message_)
 	JiecTest_beginFailure(self:=_JIECTEST_, file:=__FILE__, line:=__LINE__);
 	JiecTest_print(_JIECTEST_, 'Failed');

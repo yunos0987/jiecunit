@@ -47,4 +47,57 @@ function JiecTest_validateBOOL: bool
 	JiecTest_endFailure(self:=self, message:=message, die:=die);
 end
 
+(*{doc Validate that two values compared with = are equal (EXPECT_EQ / ASSERT_EQ).
+The values can be of any type that = compares (an enumeration, ...), so only
+their source texts are printed, not the values: on failure prints
+"Expected equality of these values:" and the two texts ("(expected)" and
+"(actual)" without the texts).
+@inout self The JiecTest_t structure.
+@input is_equal The result of the comparison of the two values with =.
+@input message The failure message.
+@input die Whether to abort the test on failure. Default: true
+@input file The source file name.
+@input line The line number.
+@input expected_text The source text of the expected value (optional).
+@input actual_text The source text of the actual value (optional).
+@return True if the values are equal, false otherwise.}*)
+function JiecTest_validateEQ: bool
+	_PROLOGUE_OF_FUNCTION_()
+	var_in_out self: JiecTest_t; end
+	var_input
+		(*{doc The result of the comparison of the two values with =.}*)
+		is_equal: bool;
+		(*{doc The failure message.}*)
+		message: string[STRING_MAX_SIZE];
+		(*{doc Whether to abort the test on failure.}*)
+		die: bool := true;
+		(*{doc The source file name.}*)
+		file: string[FILENAME_MAX_SIZE];
+		(*{doc The line number.}*)
+		line: dint;
+		(*{doc The source text of the expected value (optional).}*)
+		expected_text: string[EXPRESSION_MAX_SIZE] := '';
+		(*{doc The source text of the actual value (optional).}*)
+		actual_text: string[EXPRESSION_MAX_SIZE] := '';
+	end
+	JiecTest_validateEQ := is_equal;
+	if is_equal then
+		return;
+	end_if;
+
+	JiecTest_beginFailure(self:=self, file:=file, line:=line);
+	JiecTest_print(self, 'Expected equality of these values:');
+	if expected_text <> '' then
+		JiecTest_print(self, jiec_concat('  ', expected_text));
+	else
+		JiecTest_print(self, '  (expected)');
+	end_if;
+	if actual_text <> '' then
+		JiecTest_print(self, jiec_concat('  ', actual_text));
+	else
+		JiecTest_print(self, '  (actual)');
+	end_if;
+	JiecTest_endFailure(self:=self, message:=message, die:=die);
+end
+
 {#endif}
