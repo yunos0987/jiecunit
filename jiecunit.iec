@@ -1033,12 +1033,18 @@
 	var
 		jiecunit_loop_index: dint;
 	end
-	// (Two statements: `or` does not short-circuit, and the name is compared
-	// only while a test runs.)
-	if not JiecTest_isActive(_JIECTEST_) then
+	// Whether this program is the active test, read from the fields and not
+	// with JiecTest_isActive / JiecTest_activeTestname: every test program runs
+	// this in every cycle, and jier copies _JIECTEST_ (with the names of all
+	// tests) into each function that takes it. (Separate statements: `or` does
+	// not short-circuit, and the name is read only with a valid index.)
+	if not _JIECTEST_.tmp_is_active then
 		return;
 	end_if;
-	if JiecTest_activeTestname(_JIECTEST_) <> @program_name then
+	if (_JIECTEST_.tmp_active_test_index < 0) or (_JIECTEST_.tmp_active_test_index >= _JIECTEST_.num_of_tests) then
+		return;
+	end_if;
+	if _JIECTEST_.testnames[_JIECTEST_.tmp_active_test_index] <> @program_name then
 		return;
 	end_if;
 	JiecTest_enterTest(self:=_JIECTEST_, single_cycle:=single_, file:=__FILE__, line:=__LINE__, display_name:=display_name_);
@@ -1067,17 +1073,27 @@
 		fixture: fixture_type;
 		jiecunit_fixture_init: fixture_type;
 	end
-	if JiecTest_isTearDownPending(self:=_JIECTEST_, test_name:=@program_name) then
-		fixture_type @@ _TearDown(fixture);
-		JiecTest_endTearDown(_JIECTEST_);
+	// (The flag is read first, so that the function is called only while a
+	// TearDown is pending; see the check of the active test below.)
+	if _JIECTEST_.tmp_teardown_pending then
+		if JiecTest_isTearDownPending(self:=_JIECTEST_, test_name:=@program_name) then
+			fixture_type @@ _TearDown(fixture);
+			JiecTest_endTearDown(_JIECTEST_);
+			return;
+		end_if;
+	end_if;
+	// Whether this program is the active test, read from the fields and not
+	// with JiecTest_isActive / JiecTest_activeTestname: every test program runs
+	// this in every cycle, and jier copies _JIECTEST_ (with the names of all
+	// tests) into each function that takes it. (Separate statements: `or` does
+	// not short-circuit, and the name is read only with a valid index.)
+	if not _JIECTEST_.tmp_is_active then
 		return;
 	end_if;
-	// (Two statements: `or` does not short-circuit, and the name is compared
-	// only while a test runs.)
-	if not JiecTest_isActive(_JIECTEST_) then
+	if (_JIECTEST_.tmp_active_test_index < 0) or (_JIECTEST_.tmp_active_test_index >= _JIECTEST_.num_of_tests) then
 		return;
 	end_if;
-	if JiecTest_activeTestname(_JIECTEST_) <> @program_name then
+	if _JIECTEST_.testnames[_JIECTEST_.tmp_active_test_index] <> @program_name then
 		return;
 	end_if;
 	if JiecTest_enterTest(self:=_JIECTEST_, single_cycle:=single_, file:=__FILE__, line:=__LINE__, display_name:=display_name_) then
@@ -1165,7 +1181,7 @@ end}
  * The current cycle number.
  *  Info.: In the unit test for the single-cycle test, the result is always 0.
  *)
-{#define CURRENT_CYCLE() JiecTest_currentCycle(_JIECTEST_)}
+{#define CURRENT_CYCLE() (_JIECTEST_.tmp_cycle)}
 
 // ------------------------------------------------------------------------
 // Fatal failures in helpers, and checking failures (like Google Test).

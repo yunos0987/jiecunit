@@ -317,17 +317,20 @@ JiecUnitMain also works as the last program of the task. A test program that
 runs twice in one cycle of JiecUnitMain (in another task, or before and after
 JiecUnitMain) or not at all is reported as an error.}*)
 program {__func__:this_name} JiecUnitMain
+	// The values that are only read are read from the fields, not with the
+	// functions (JiecTest_isActive, ...): jier copies _JIECTEST_ (with the
+	// names of all tests) into each function that takes it, in every cycle.
 	{#define _initialize()          JiecTest_initialize(_JIECTEST_)}
 	{#define _register(testname)    JiecTest_register(_JIECTEST_, testname)}
-	{#define _active_test_index()   JiecTest_activeTestIndex(_JIECTEST_)}
+	{#define _active_test_index()   _JIECTEST_.tmp_active_test_index}
 	{#define _active_testname()     JiecTest_activeTestname(_JIECTEST_)}
 	{#define _display_name()        JiecTest_activeDisplayName(_JIECTEST_)}
 	{#define _num_of_tests()        _JIECTEST_.num_of_tests}
 	{#define _num_of_failures()     _JIECTEST_.num_of_failures}
-	{#define _is_active()           JiecTest_isActive(_JIECTEST_)}
+	{#define _is_active()           _JIECTEST_.tmp_is_active}
 	{#define _activate()            JiecTest_activate(_JIECTEST_)}
 	{#define _next_cycle()          JiecTest_nextCycle(_JIECTEST_)}
-	{#define _no_tests()            JiecTest_empty(_JIECTEST_)}
+	{#define _no_tests()            (_JIECTEST_.num_of_tests = 0)}
 	// The last line of the output when older lines of the console have been
 	// overwritten. _bye() prints it, so that every way of ending the run does.
 	// jier prints every line to the standard output, where nothing is lost,
@@ -491,14 +494,14 @@ program {__func__:this_name} JiecUnitMain
 			if test_expected_to_run then
 				// 1, 2. The test program must have run exactly once.
 				if _JIECTEST_.tmp_exec_count = 0 then
-					if JiecTest_currentCycle(_JIECTEST_) = 0 then
+					if _JIECTEST_.tmp_cycle = 0 then
 						// The test program never ran, so it has not printed its RUN line.
 {#ifndef JIECUNIT_BRIEF}
 						puts(jiec_concat('[ RUN    ] ', _display_name()));
 {#endif}
 						_runner_error(jiec_concat('The program $'', _active_testname(), '$' was not found in active tasks.'));
 					else
-						_runner_error(jiec_concat('The program $'', _active_testname(), '$' did not run in cycle ', dint_to_string(JiecTest_currentCycle(_JIECTEST_)), '. Assign it to the task of JiecUnitMain.'));
+						_runner_error(jiec_concat('The program $'', _active_testname(), '$' did not run in cycle ', dint_to_string(_JIECTEST_.tmp_cycle), '. Assign it to the task of JiecUnitMain.'));
 					end_if;
 					// A program that does not run cannot run its TearDown either:
 					// do not wait for it (and do not report it a second time).
@@ -523,7 +526,7 @@ program {__func__:this_name} JiecUnitMain
 				elsif _JIECTEST_.tmp_is_single_cycle then
 					// A TEST_S that returned before END_TEST_S has ended normally.
 					JiecTest_deactivate(_JIECTEST_);
-				elsif (_JIECTEST_.tmp_max_cycles > 0) and (JiecTest_currentCycle(_JIECTEST_) >= _JIECTEST_.tmp_max_cycles) then
+				elsif (_JIECTEST_.tmp_max_cycles > 0) and (_JIECTEST_.tmp_cycle >= _JIECTEST_.tmp_max_cycles) then
 					JiecTest_failure(self:=_JIECTEST_, message:=jiec_concat('The test did not finish within ', dint_to_string(_JIECTEST_.tmp_max_cycles), ' cycles (JIECUNIT_MAX_CYCLES_PER_TEST, SET_TEST_MAX_CYCLES). Call EOT() to end a TEST_M test.'), die:=false, file:=_JIECTEST_.tmp_test_file, line:=_JIECTEST_.tmp_test_line);
 					JiecTest_deactivate(_JIECTEST_);
 				end_if;

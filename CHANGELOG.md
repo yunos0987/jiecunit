@@ -25,6 +25,17 @@
 - `time_to_literal`（`sys/sys_conv.iec`）は、TIME の最小値（-2^63 ns）の符号を反転する計算で TIME の範囲を超えていました。先に 1 日を取り出してから反転します。jier の TIME はあふれないので、jier ではこれまでも正しい結果でした（PLC では確かめていません）。
 - `samples/sample.iec` のテスト `test_RunningMean`・`RunningMeanFixture.follows_the_samples` が、PLC で再実行（`g_jiecunit_rerun`）すると失敗していました。テストプログラムの変数の FB のインスタンスが、前の実行の値を保っていたためです。`samples/sample_pous.iec` の `RunningMean` に入力 `reset` を加え、テストは最初のサイクルで `reset:=true` で呼びます。再実行を確かめるゴールデンのケース `test/golden/sample_rerun.iec` を追加しました。
 
+### 性能 / Performance
+
+- jier（`jiecc --run`）での実行を速くしました。jier は、`var_in_out` の構造体を関数の呼び出しのたびに複製します。`g_jiectest`（`JiecTest_t`）には全テストの名前（既定で 512 個）が入っているので、1 回の呼び出しに約 0.6 ms かかっていました。そこで次の箇所を、関数を呼ばずにフィールドを読む形にしました。
+  - テストの見出し（`TEST_S` などのマクロ）で、自分が実行中のテストかを判定するところ。すべてのテストプログラムが毎サイクル実行します。フィクスチャの TearDown の判定は、待っているときだけ関数を呼びます。
+  - `JiecUnitMain` で、値を読むだけのところ。
+  - `CURRENT_CYCLE()`。
+
+  Jiecc 9.8.0 での測定結果は次のとおりです。PLC では `var_in_out` は参照渡しなので、この変更で動作は変わりません。
+  - 1 サイクルの時間: テスト 51 件で 156 ms から 9 ms、テスト 1 件で 17 ms から 6 ms
+  - 1 サイクルで終わるテスト 50 件（アサーション各 3 個）の全体: 10.8 秒から 5.1 秒
+
 ### ドキュメント / Documentation
 
 - README に「自分のプロジェクトで使う」の節を追加しました。プロジェクトの構成の例、jier での実行（`-I` の指定、相対パス、終了コード）、グローバル変数の宣言（`DEFINE_CONFIGURATION` の引数に 1 行に 1 つ）、テスト名とほかの POU の名前の衝突を説明します。
