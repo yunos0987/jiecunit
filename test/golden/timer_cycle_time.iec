@@ -9,13 +9,13 @@ TEST_M(test_ton_expires_after_its_preset_time)
 	var
 		delay_timer: ton;
 	end
-	delay_timer(in := true, pt := T#2s);
+	delay_timer(in := true, pt := time#2s);
 	if CURRENT_CYCLE() = 19 then
 		EXPECT_FALSE(delay_timer.q);
-		EXPECT_EQ_TIME(T#1s900ms, delay_timer.et);
+		EXPECT_EQ_TIME(time#1s900ms, delay_timer.et);
 	elsif CURRENT_CYCLE() = 20 then
 		EXPECT_TRUE(delay_timer.q);
-		EXPECT_EQ_TIME(T#2s, delay_timer.et);
+		EXPECT_EQ_TIME(time#2s, delay_timer.et);
 		EOT();
 	end_if;
 END_TEST_M
@@ -27,10 +27,10 @@ TEST_M(test_ton_wait_for_the_output)
 		delay_timer: ton;
 	end
 	SET_TEST_MAX_CYCLES(100);
-	delay_timer(in := true, pt := T#3s);
+	delay_timer(in := true, pt := time#3s);
 	if delay_timer.q then
 		// (et stops at the preset time.)
-		EXPECT_EQ_TIME(T#3s, delay_timer.et);
+		EXPECT_EQ_TIME(time#3s, delay_timer.et);
 		EOT();
 	end_if;
 END_TEST_M

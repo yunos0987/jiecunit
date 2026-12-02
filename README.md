@@ -84,7 +84,7 @@ DEFINE_CONFIGURATION(
 
 ### 自分のプロジェクトで使う
 
-このリポジトリ（`jiecunit.iec`・`src/`・`sys/`）を、git submodule やコピーでプロジェクトに置いて使います。次は、その構成の例です。
+このリポジトリ（`jiecunit.iec`・`src/`・`sys/`）を、git submodule やコピーでプロジェクトに入れて使います。構成の例を次に示します。
 
 ```
 my_project/
@@ -109,14 +109,14 @@ DEFINE_CONFIGURATION(
 )
 ```
 
-jier で実行するときは、プロジェクトのフォルダで次のように実行します。
+jier では、プロジェクトのフォルダで次のコマンドを実行します。
 
 ```
 $ jiecc --run test/all_tests.iec -I jiecunit -I jiecunit/sys --cycle-time 10ms
 ```
 
 * `-I` で、JiecUnit のフォルダと、その `sys` フォルダを指定します（無いと `PP11: No such file or directory; 'jiecunit.iec'`）。
-* テストのファイルは、相対パスで渡します。失敗の位置（`<ファイル>:<行>: Failure`）には、このパスが出ます。`FILENAME_MAX_SIZE`（既定 128）文字より長いパスを渡すと、jier は `InterpreterFault: string length ... exceeds the declared type STRING[128]` で止まります。
+* テストのファイルは、相対パスで渡します。失敗の位置（`<ファイル>:<行>: Failure`）には、渡したパスがそのまま出ます。また、`FILENAME_MAX_SIZE`（既定 128）文字より長いパスでは、jier が `InterpreterFault: string length ... exceeds the declared type STRING[128]` で止まります。
 * `--cycle-time` は、タイマ（TON など）を使うテストのための指定です（[タイマを使うテスト](#タイマを使うテスト)）。
 * 終了コードは、すべて合格なら 0、失敗があれば 1 です。CI では終了コードで合否を判定し、必要なら出力を JUnit XML に変換します（[JUnit XML](#junit-xml)）。
 * PLC で実行するときは、`--run` の代わりに `-t omron -o tests.xml` などで XML を作り、メーカーのツールに取り込みます（[単体テストのサンプルの実行方法](#単体テストのサンプルの実行方法)）。
@@ -203,7 +203,7 @@ END_TEST_S
 |---|---|
 | `EXPECT_TRUE(c)` / `EXPECT_FALSE(c)` | 条件が真／偽 |
 | `EXPECT_EQ_<T>(expected, actual)` / `EXPECT_NE_<T>` | 等しい／等しくない |
-| `EXPECT_EQ(expected, actual)` | `(expected) = (actual)` が真（型を問わない。列挙型など、`EXPECT_EQ_<T>` の無い型に使う。失敗では式のテキストだけを出し、値は出さない） |
+| `EXPECT_EQ(expected, actual)` | `(expected) = (actual)` が真（`=` で比べられる型なら型を問わない。列挙型など、`EXPECT_EQ_<T>` の無い型に使う。失敗では式のテキストだけを出し、値は出さない） |
 | `EXPECT_LT_<T>(a, b)` / `LE` / `GE` / `GT` | 大小（`BOOL` とビット列の型を除く） |
 | `EXPECT_NEAR(a, b, abs_error)` | 差の絶対値が `abs_error` 以下 |
 | `EXPECT_NEAR_REL(a, b, rel_error)` | 差の絶対値が `rel_error * max(abs(a), abs(b))` 以下（`EXPECT_NEAR(a, b, rel_error * max(abs(a), abs(b)))` と同じ。無限大の扱いも同じ） |
@@ -286,17 +286,17 @@ level after filling
 
 ### タイマを使うテスト
 
-TON・TOF・TP のタイマは、実時間で進みます。そのため、タイマが切れるサイクルは実行のたびに変わります（jier では PC の速さで変わり、ある PC では 2 秒の TON が 62 サイクル目で切れました）。
+TON・TOF・TP のタイマは、実時間で進みます。そのため、タイマが切れるサイクルは実行のたびに変わります（jier では PC の速さで変わります。計測した PC では、2 秒の TON が 62 サイクル目で切れました）。
 
-* jier では、`--cycle-time <時間>`（例: `--cycle-time 100ms`）を付けると、1 スキャンごとにタイマの時計をその時間だけ進め、スキャンの間で待ちません（Jiecc 9.8.0 で確認）。タイマが切れるサイクルが毎回同じになり、長いタイマも待たずに試験できます。
-* 次の例は、`--cycle-time 100ms` で実行します。2 秒の TON は、開始したサイクル（0）から 20 スキャン後の、サイクル 20 で切れます。
+* jier では、`--cycle-time <時間>`（例: `--cycle-time 100ms`）を付けると、1 サイクルごとにタイマの時計をその時間だけ進め、サイクルの間で待ちません（Jiecc 9.8.0 で確認）。タイマが切れるサイクルが毎回同じになり、長いタイマも待たずにテストできます。
+* 次の例は、`--cycle-time 100ms` で実行します。2 秒の TON は、開始したサイクル（0）から 20 サイクル後の、サイクル 20 で切れます。
 
 ```
 TEST_M(test_alarm_delay)
 	var
 		delay_timer: ton;
 	end
-	delay_timer(in := true, pt := T#2s);
+	delay_timer(in := true, pt := time#2s);
 	if CURRENT_CYCLE() = 19 then
 		EXPECT_FALSE(delay_timer.q);
 	elsif CURRENT_CYCLE() = 20 then
@@ -307,7 +307,7 @@ END_TEST_M
 ```
 
 * PLC では、タイマは実時間で進み、切れるサイクルはタスクの周期とその揺らぎで変わります。PLC でも実行するテストは、決まったサイクルで確かめず、出力が変わるのを待って確かめ、`SET_TEST_MAX_CYCLES` で待つ上限を決めます（例: `test/golden/timer_cycle_time.iec` の `test_ton_wait_for_the_output`）。
-* jier のサイクル数の上限（既定 1000）は、`--cycle-time 100ms` では 100 秒分です。これより長いタイマを試験するときは、`SET_TEST_MAX_CYCLES` で上限を変えるか、`--cycle-time` を大きくします。
+* jier のサイクル数の上限（既定 1000）は、`--cycle-time 100ms` では 100 秒分です。これより長いタイマをテストするときは、`SET_TEST_MAX_CYCLES` で上限を変えるか、`--cycle-time` を大きくします。
 
 ### 実行結果の変数と再実行（PLC）
 
@@ -324,16 +324,16 @@ END_TEST_M
 
 * 既定では、PLC を運転にするとすぐにテストを始めます。`JIECUNIT_MANUAL_START` を定義する（`-D JIECUNIT_MANUAL_START`）と、`g_jiecunit_rerun` を true にするまで何も実行しません（その間、`g_jiecunit_result.state` は 0 です）。
 
-* 再実行では、テストプログラムの変数（FB のインスタンスを含む）とグローバル変数は初期化されません（PLC のプログラムは、ダウンロードし直すまで初期化されないため）。前の実行の値が残っても同じ結果になるように、テストの最初のサイクル（`CURRENT_CYCLE() = 0`）で初期化してください。
+* 再実行では、テストプログラムの変数（FB のインスタンスを含む）とグローバル変数は初期化されません（PLC のプログラムは、ダウンロードし直すまで初期化されないため）。再実行でも同じ結果になるように、テストの最初のサイクル（`CURRENT_CYCLE() = 0`）で初期化してください。
   * 値の変数は、代入し直すか、フィクスチャに置きます（フィクスチャは、テストを実行するたびにクリアされます）。
-  * FB のインスタンスは、リセットの入力などで初期の状態に戻します。`samples/sample.iec` の `test_RunningMean` は、最初のサイクルで `RunningMean` を `reset:=true` で呼びます。FB の入力は次に代入するまで値を保つので、次のサイクルからは `reset:=false` を渡します。初期の状態に戻す手段の無い FB を使うテストは、再実行の結果に頼らず、ダウンロードし直して実行してください。
-  * jier（`jiecc --run`）は 1 回しか実行しないので、この誤りに気付けません。再実行を確かめるには、`test/golden/sample_rerun.iec` のように、`g_jiecunit_rerun` を立てるプログラムを構成に加えて、`-D JIECUNIT_NO_HALT` で実行します。
+  * FB のインスタンスは、リセットの入力などで初期状態に戻します。`samples/sample.iec` の `test_RunningMean` は、最初のサイクルで `RunningMean` を `reset:=true` で呼びます。FB の入力は次に代入するまで値を保つので、次のサイクルからは `reset:=false` を渡します。初期状態に戻す手段の無い FB を使うテストは、再実行の結果に頼らず、ダウンロードし直して実行してください。
+  * jier（`jiecc --run`）はテストを 1 回しか実行しないので、再実行で初めて出る失敗は見つかりません。再実行を確かめるには、`test/golden/sample_rerun.iec` のように、`g_jiecunit_rerun` を立てるプログラムを構成に加えて、`-D JIECUNIT_NO_HALT` で実行します。
 * ほかの POU から参照するときは `DECLARE_EXTERNAL_JIECUNIT_RESULT();` で `var_external` を宣言できます。
 * jier（`jiecc --run`）は、集計の後に `halt` で止まり、終了コードが結果を表します（合格 0、失敗 1）。`JIECUNIT_NO_HALT` を定義すると止まらず、PLC と同じく動き続けます。
 
 ### 実行するテストの選択と出力の量
 
-Google Test の `--gtest_filter`・`--gtest_brief`・`--gtest_fail_fast` に当たる指定です。
+Google Test の `--gtest_filter`・`--gtest_brief`・`--gtest_fail_fast` に相当する機能です。
 
 #### フィルタ（`JIECUNIT_FILTER`）
 
@@ -342,17 +342,17 @@ $ jiecc --run test/test.iec -I. -I./sys -D "JIECUNIT_FILTER='Suite.*-Suite.slow'
 ```
 
 * 形式は Google Test と同じ `正のパターン[-負のパターン]` です。パターンは `:` で区切り、`*` は 0 文字以上、`?` は 1 文字に一致します。正のパターンのどれかに一致し、負のパターンのどれにも一致しないテストだけを実行します。正のパターンが無ければ（`-Suite.slow` など）、負のパターンに一致しないテストをすべて実行します。大文字と小文字は区別します。
-* 照合の対象は**プログラム名**（一覧に書く名前。スイートなら `suite_name`、フィクスチャなら `F_name`）です。表示名（`suite.name`）はテストプログラムが実行されるまで分からないためです。フィルタの `.` は `_` に一致するので、`Suite.*`・`TankFixture.fills` のように表示名で書けます。そのため、`Motor.*` は、スイート `Motor` のテストのほか、名前が `Motor_` で始まるほかのスイートのテスト（スイート `Motor_Fast` のテスト。プログラム名 `Motor_Fast_x`）や、スイートでないテスト `Motor_x` にも一致します。負のパターン `-Motor.*` も、それらを除きます。分けたいときは、`Motor.*-Motor_Fast.*` のように除くか、`Motor.a:Motor.b` のようにテスト名まで書きます。
+* 照合するのはプログラム名（一覧に書く名前。スイートなら `suite_name`、フィクスチャなら `F_name`）です。表示名（`suite.name`）は、テストプログラムを実行するまで分からないためです。フィルタの `.` は `_` に一致するので、`Suite.*`・`TankFixture.fills` のように表示名の形でも書けます。ただし、`Motor.*` は、スイート `Motor` のテストのほか、名前が `Motor_` で始まるほかのスイートのテスト（スイート `Motor_Fast` のテスト。プログラム名 `Motor_Fast_x`）や、スイートでないテスト `Motor_x` にも一致します。負のパターン `-Motor.*` も、それらを除きます。分けたいときは、`Motor.*-Motor_Fast.*` のように除くか、`Motor.a:Motor.b` のようにテスト名まで書きます。
 * フィルタを指定すると、実行の初めに `Note: JiecUnit filter = <フィルタ>` と出します。`Running N tests.`、集計、`g_jiecunit_result.num_of_tests` は、選んだテストの数です。選ばなかったテストは、実行も表示もしません（タスクに割り付けられているかの検査もしません）。
-* 一覧にテストがあるのに 1 件も選ばれないときは、`Fatal error: the filter '...' matches none of the N tests.` と出して失敗します（終了コード 1）。フィルタの書き誤りを、0 件の合格と見誤らないためです。
+* 一覧にテストがあるのに 1 件も選ばれないときは、`Fatal error: the filter '...' matches none of the N tests.` と出して失敗します（終了コード 1）。書き誤ったフィルタが、0 件の合格に見えないようにするためです。
 * フィルタを指定したときは、選ばなかった名前について、一覧の重複（`Fatal error: program '...' is already registered.`）を検査しません。
 * PLC では、`g_jiectest.test_filter` を書き換えてから `g_jiecunit_rerun` を true にすると、ダウンロードし直さずに選ぶテストを変えられます（`g_jiectest.test_filter` の初期値は `JIECUNIT_FILTER` で、JiecUnitMain の最初のスキャンで設定します）。すべてのテストに戻すときは、`''` か `'*'` にします。
 * フィルタの長さは `JIECUNIT_FILTER_MAX_SIZE`（既定 128）文字までです。これより長いフィルタを `-D` で渡すと、jier では実行時のエラー（`string length ... exceeds the declared type`）になります。PLC のツールで `g_jiectest.test_filter` に書く場合は、ツールによっては切り詰められることがあるので、`Note: JiecUnit filter = ...` の行で実際に使われたフィルタを確かめてください。
-* フィルタの照合は、テストの登録（最初のスキャン）で、一覧の名前ごとに文字単位で行います。テストの数とパターンの数が多い小さい PLC では、そのスキャンが長くなることがあります。フィルタが `''` か `'*'` のときは照合しません。
+* フィルタは、テストの登録（最初のスキャン）で、一覧の名前ごとに 1 文字ずつ照合します。テストとパターンが多いと、処理の遅い PLC では、そのスキャンが長くなります。フィルタが `''` か `'*'` のときは照合しません。
 
 #### 簡潔な出力（`JIECUNIT_BRIEF`）
 
-`-D JIECUNIT_BRIEF` を定義すると、成功したテストの行（`[ RUN    ]` と `[     OK ]`）を出しません。PLC の `g_console` は `CONSOLE_MAX_ROWS`（既定 1024）行で一巡し、テスト 1 件で最低 2 行を使うので、テストが多いと古い行が上書きされます。brief にすると、失敗とスキップだけが残ります。
+`-D JIECUNIT_BRIEF` を定義すると、成功したテストの行（`[ RUN    ]` と `[     OK ]`）を出しません。PLC の `g_console` は `CONSOLE_MAX_ROWS`（既定 1024）行で一巡し、テスト 1 件で最低 2 行を使うので、テストが多いと古い行が上書きされます。`JIECUNIT_BRIEF` では、失敗とスキップの行だけが残ります。
 
 ```
 Note: JiecUnit brief output (JIECUNIT_BRIEF): the passed tests are not shown.
@@ -372,9 +372,9 @@ not on this target
 [ FAILED ] Suite.fails
 ```
 
-* 失敗・スキップの詳細は、そのテストの `[ FAILED ]`・`[ SKIPPED]` の行の**前**に出ます（`[ RUN    ]` が無いため）。`[  ERROR ]`、`JIECUNIT_LOG` の行、集計、コンソールの警告は、brief でも出します。成功したテストの `JIECUNIT_LOG` の行も出ます。
-* 実行の初めの `Note:` の行は、brief の出力であることを示します。`scripts/jiecunit_to_junit.py` は brief の出力を変換しません（[JUnit XML](#junit-xml)）。
-* brief はコンパイル時の指定です。PLC で実行中に切り替えることはできません。
+* 失敗・スキップの詳細は、そのテストの `[ FAILED ]`・`[ SKIPPED]` の行の前に出します（`[ RUN    ]` が無いため）。`[  ERROR ]`、`JIECUNIT_LOG` の行（成功したテストのものも）、集計、コンソールの警告は、`JIECUNIT_BRIEF` でも出します。
+* 実行の初めの `Note:` の行は、簡潔な出力であることを示します。`scripts/jiecunit_to_junit.py` は、この出力を変換しません（[JUnit XML](#junit-xml)）。
+* `JIECUNIT_BRIEF` はコンパイル時の指定です。PLC で実行中に切り替えることはできません。
 
 #### 最初の失敗で止める（`JIECUNIT_FAIL_FAST`）
 
@@ -394,8 +394,8 @@ Note: JIECUNIT_FAIL_FAST: the remaining 3 tests are skipped.
 ```
 
 * 失敗したテストの結果行の直後に、`Note:` の行を 1 回出します（残りが無ければ出しません）。`[  ERROR ]`（タスクの割り付けの誤りなど）も失敗です。
-* 残りのテストは、SetUp・本体・TearDown を実行せず、`[ RUN    ]`（brief では出ません）と `[ SKIPPED]` の行だけを出して、集計のスキップに数えます。スキップの理由の行は出しません。表示名を出すため、残りのテストも 1 件につき 1 サイクルずつ実行の順番が回ります。
-* 残りのテストのプログラムがタスクに割り付けられていないときは、従来どおり `[  ERROR ]` と `[ FAILED ]` になります（構成の誤りを隠さないため）。
+* 残りのテストは、SetUp・本体・TearDown を実行せず、`[ RUN    ]`（`JIECUNIT_BRIEF` では出しません）と `[ SKIPPED]` の行だけを出して、集計のスキップに数えます。スキップの理由の行は出しません。表示名を出すために、残りのテストも 1 件ごとに 1 サイクルを使います。
+* 残りのテストのプログラムがタスクに割り付けられていないときは、`[  ERROR ]` と `[ FAILED ]` になります。構成の誤りを隠さないためです。
 * FAIL_FAST はコンパイル時の指定です。PLC で実行中に切り替えることはできません。
 
 ### 設定の上書き
@@ -438,7 +438,7 @@ $ python scripts/run_tests.py --run-only --junit-dir build/junit   # スイー�
 
 PLC の `g_console` の行を古い順に書き出したテキストも変換できます。`suite.name` のテストは `classname` が `suite` になります。
 
-`JIECUNIT_BRIEF` で実行した出力は変換しません（成功したテストの行が無く、失敗の行がどのテストのものかを決められないため）。`(run)` のエラーだけの XML を書き、終了コード 1 を返します。JUnit XML が要るときは、brief にせずに実行してください。PLC の `g_console` が一巡して、実行の初めの `Note:` の行が上書きされた出力は、brief と見分けられません（コンソールの警告などの問題として報告します）。
+`JIECUNIT_BRIEF` で実行した出力は変換しません（成功したテストの行が無く、失敗の行がどのテストのものかを決められないため）。`(run)` のエラーだけの XML を書き、終了コード 1 を返します。JUnit XML が要るときは、`JIECUNIT_BRIEF` を定義せずに実行してください。PLC の `g_console` が一巡して、実行の初めの `Note:` の行が上書きされた出力は、簡潔な出力と見分けられません（コンソールの警告などの問題として報告します）。
 
 ### よくあるエラー
 
@@ -447,11 +447,11 @@ jier（`jiecc --run`）で出る主なエラーと、その原因です。
 | 出力 | 原因 |
 |---|---|
 | `PP11: No such file or directory; 'jiecunit.iec'` | `-I` に JiecUnit のフォルダを指定していない（[自分のプロジェクトで使う](#自分のプロジェクトで使う)） |
-| `PP91: ... the number of TEST_S/TEST_M definitions differs from the number of names in _JIEC_TESTNAMES_LIST_ ...` | 一覧にテストを書き忘れた、同じ名前を 2 回書いた、または消したテストの名前が残っている |
+| `PP91: ... the number of TEST_S/TEST_M definitions differs from the number of names in _JIEC_TESTNAMES_LIST_ ...` | 一覧にテストを書き忘れた、消したテストの名前が残っている、または余分に名前を書いた（定義と名前の数が合わない） |
 | JiecUnit のファイル（`src/jiecunit_core.iec` など）の行で `InterpreterFault: runtime readiness error [MISSING_VAR_EXTERNAL]: symbol 'g_console' ...` | `DEFINE_CONFIGURATION(_JIEC_TESTNAMES_LIST_(...))` を書いていない |
 | `[MISSING_VAR_EXTERNAL]: symbol '<変数>'` | グローバル変数を `DEFINE_CONFIGURATION` の外で宣言した（[グローバル変数](#グローバル変数)） |
 | `PP34: Argument count mismatch; 'DEFINE_CONFIGURATION: expected 1, got 2'` | `DEFINE_CONFIGURATION` の引数のグローバル変数を、カンマで並べて宣言した |
-| `<テスト名>; DUPLICATE_SYMBOL` | テスト名が、ほかの POU・型・変数と同じ（[テストの名前](#テストの名前)） |
+| `<テスト名>; DUPLICATE_SYMBOL` | テスト名が、ほかの POU・型・変数と同じ（[テストの名前](#テストの名前)）。または、一覧に同じ名前を 2 回書き、ほかのテストを書き忘れた（定義と名前の数は合う） |
 | `g_jiectest; UNDEFINED_SYMBOL`、`jiecunit_in_helper; UNDEFINED_SYMBOL` | アサーションを使うヘルパーに `JIECUNIT_DECLARE_HELPER();` が無い（[ヘルパー](#ヘルパー)） |
 | `<F>_SetUp; UNDEFINED_SYMBOL`、`<F>_TearDown; UNDEFINED_SYMBOL` | フィクスチャの関数が無い（何もしない場合も、両方とも定義する） |
 | `-D JIECUNIT_FILTER=...` を付けたときの、`jiecunit_core.iec` の行の `INVALID_SYNTAX` や `<フィルタの一部>; UNDEFINED_SYMBOL` | フィルタを `'...'` で囲んでいない（[フィルタ](#フィルタjiecunit_filter)） |
@@ -571,7 +571,7 @@ $ jiecc .\samples\sample.iec -I. -I.\sys -t omron -o .\samples\sample.xml
 
 テストが実行され、テストをパス（成功）したことを意味します。（画面の写真は7.x のもので、テストが2つの時点の表示です。）
 
-以下は、テストが失敗したときの例です。テスト`test_RunningMean`のテストコードの3サイクル目において、期待値は5であったが、実値は3となり、失敗したことを意味します。画面の写真は7.x の表示形式（`test_RunningMean:57@2`）です。7.0.0 より後の版では、`samples/sample.iec:50: Failure (cycle 2)` に続けて `Expected equality of these values:` と式・値を表示します（[失敗の出力](#失敗の出力)）。
+以下は、テストが失敗したときの例です。テスト `test_RunningMean` の 3 サイクル目で、期待値 5 に対して実際の値が 3 だったので、失敗しています。画面の写真は 7.x の表示形式（`test_RunningMean:57@2`）です。8.0.0 以降では、`samples/sample.iec:50: Failure (cycle 2)` に続けて `Expected equality of these values:` と式・値を表示します（[失敗の出力](#失敗の出力)）。
 
 ※行番号は、XMLにコンバートする前のテキストの行番号です。これをSysmac Studio上のtest_RunningMeanの行数で表示するテクニックは、[Jieccソフトウェア](https://www.graviness.com/iec_61131-3/jiecc.html)の機能を活用します。ここでは、深く述べません。
 
@@ -612,7 +612,7 @@ $ jiecc .\samples\sample.iec -I. -I.\sys -t keyence -o .\samples\sample.xml
 
 テストが実行され、テストをパス（成功）したことを意味します。（画面の写真は7.x のもので、テストが2つの時点の表示です。）
 
-以下は、テストが失敗したときの例です。テスト`test_RunningMean`のテストコードの3サイクル目において、期待値は5であったが、実値は3となり、失敗したことを意味します。画面の写真は7.x の表示形式（`test_RunningMean:56@2`）です。7.0.0 より後の版では、`samples/sample.iec:50: Failure (cycle 2)` に続けて式・値を表示します（[失敗の出力](#失敗の出力)）。
+以下は、テストが失敗したときの例です。テスト `test_RunningMean` の 3 サイクル目で、期待値 5 に対して実際の値が 3 だったので、失敗しています。画面の写真は 7.x の表示形式（`test_RunningMean:56@2`）です。8.0.0 以降では、`samples/sample.iec:50: Failure (cycle 2)` に続けて式・値を表示します（[失敗の出力](#失敗の出力)）。
 
 ※行番号は、XMLにコンバートする前のテキストの行番号です。これをKV Studio上のtest_RunningMeanの行数で表示するテクニックは、[Jieccソフトウェア](https://www.graviness.com/iec_61131-3/jiecc.html)の機能を活用します。ここでは、深く述べません。
 
@@ -682,7 +682,7 @@ Standardライブラリが追加されます。
 
 テストが実行され、テストをパス（成功）したことを意味します。（画面の写真は7.x のもので、テストが2つの時点の表示です。）
 
-以下は、テストが失敗したときの例です。テスト`test_RunningMean`のテストコードの3サイクル目において、期待値は5.0であったが、実値は3.0となり、失敗したことを意味します。画面の写真は7.x の表示形式（`test_RunningMean:58@2`）です。7.0.0 より後の版では、`samples/sample.iec:50: Failure (cycle 2)` に続けて式・値を表示します（[失敗の出力](#失敗の出力)）。
+以下は、テストが失敗したときの例です。テスト `test_RunningMean` の 3 サイクル目で、期待値 5.0 に対して実際の値が 3.0 だったので、失敗しています。画面の写真は 7.x の表示形式（`test_RunningMean:58@2`）です。8.0.0 以降では、`samples/sample.iec:50: Failure (cycle 2)` に続けて式・値を表示します（[失敗の出力](#失敗の出力)）。
 
 ※行番号は、XMLにコンバートする前のテキストの行番号です。これをCODESYS上のtest_RunningMeanの行数で表示するテクニックは、[Jieccソフトウェア](https://www.graviness.com/iec_61131-3/jiecc.html)の機能を活用します。ここでは、深く述べません。
 

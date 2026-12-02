@@ -8,14 +8,14 @@
 
 - `EXPECT_NEAR`・`EXPECT_NEAR_REL`（`JiecTest_validateNEAR`・`JiecTest_validateNEARREL`）と、それぞれの `ASSERT_*` は、許容誤差が NaN のとき、値が等しくても失敗にして false を返すようにしました。以前は値が等しいと成功にしていました。8.2.0 で README に書いた「NaN の許容誤差の結果は実装依存」を、この動作の説明に置き換えました。関数の説明にも、負または NaN の許容誤差が失敗になることを書きました。
 - `jiec_quote`（`sys/sys.iec`）は、復帰（CR）・改行（LF）・タブ・改ページを `$R`・`$L`・`$T`・`$P` で書き、クォートした結果が収まるとき（`STRING_MAX_SIZE` - 1 文字以下）は切らずに返すようにしました。これまでは、その文字をそのまま入れ、収まる文字列でも `...` の分の余白を常に取って切っていました。`EXPECT_EQ_STRING` などの失敗メッセージの値の表示が変わります（改行を含む値が 1 行で出る、上限に近い長さの値が切られない）。テストの合否は変わりません。
+- `JiecTest_enterTest` は、`skip_remaining` が true のとき（FAIL_FAST で残りのテストをスキップするとき）、テストをスキップにして非活性にし、false を返します。テストの見出し（`TEST_S` などのマクロ）は、`JiecTest_enterTest` の後でテストが非活性なら戻ります。テストの見出しを手で書いて `JiecTest_enterTest` を呼んでいる場合は、同じ判定を足さないと、FAIL_FAST でスキップしたテストの本体が実行されます。
 
 ### 新機能 / New features
 
 - フィルタを追加しました（Google Test の `--gtest_filter`）。`-D "JIECUNIT_FILTER='Suite.*-Suite.slow'"` で、実行するテストを選びます。形式は Google Test と同じ（`:` 区切りのパターン、`*`・`?`、`-` の後ろは除外）で、プログラム名と照合し、`.` は `_` に一致します。実行の初めに `Note: JiecUnit filter = ...` と出し、`Running N tests.` と集計は選んだテストの数になります。1 件も選ばれないときは `Fatal error: the filter '...' matches none of the N tests.` で失敗します（Google Test と違います）。PLC では、`g_jiectest.test_filter` を書き換えて `g_jiecunit_rerun` を true にすると、ダウンロードし直さずに選ぶテストを変えられます。フィルタの長さは `JIECUNIT_FILTER_MAX_SIZE`（既定 128）です。
-- 簡潔な出力を追加しました（Google Test の `--gtest_brief`）。`-D JIECUNIT_BRIEF` で、成功したテストの `[ RUN    ]`・`[     OK ]` の行を出しません。PLC の `g_console` の行を節約できます。失敗・スキップの詳細と結果行、`[  ERROR ]`、`JIECUNIT_LOG`、集計は出します。実行の初めに `Note: JiecUnit brief output (JIECUNIT_BRIEF): ...` と出します。`scripts/jiecunit_to_junit.py` は、brief の出力を変換せず、`(run)` のエラーにします（終了コード 1）。
+- 簡潔な出力を追加しました（Google Test の `--gtest_brief`）。`-D JIECUNIT_BRIEF` で、成功したテストの `[ RUN    ]`・`[     OK ]` の行を出しません。PLC の `g_console` の行を節約できます。失敗・スキップの詳細と結果行、`[  ERROR ]`、`JIECUNIT_LOG`、集計は出します。実行の初めに `Note: JiecUnit brief output (JIECUNIT_BRIEF): ...` と出します。`scripts/jiecunit_to_junit.py` は、この出力を変換せず、`(run)` のエラーにします（終了コード 1）。
 - 最初の失敗で止める指定を追加しました（Google Test の `--gtest_fail_fast`）。`-D JIECUNIT_FAIL_FAST` で、テストが失敗したら `Note: JIECUNIT_FAIL_FAST: the remaining N tests are skipped.` と出し、残りのテストを SetUp・本体・TearDown を実行せずにスキップとして報告します（`[ RUN    ]` と `[ SKIPPED]`。理由の行は出しません）。
-
-- 型を問わない `EXPECT_EQ(expected, actual)`・`ASSERT_EQ` を追加しました。`(expected) = (actual)` で比べるので、列挙型など `EXPECT_EQ_<T>` の無い型に使えます。失敗では `Expected equality of these values:` と 2 つの式のテキストを出し、値は出しません（ST に任意の型の値を文字列にする手段が無いため。`JIECUNIT_NO_EXPRESSION_TEXT` では `(expected)`・`(actual)`）。検証関数 `JiecTest_validateEQ` を `src/jiectest_validate_bool.iec` に追加しました。
+- `=` で比べられる型なら型を問わない `EXPECT_EQ(expected, actual)`・`ASSERT_EQ` を追加しました。`(expected) = (actual)` で比べるので、列挙型など `EXPECT_EQ_<T>` の無い型に使えます。失敗では `Expected equality of these values:` と 2 つの式のテキストを出し、値は出しません（ST に任意の型の値を文字列にする手段が無いため。`JIECUNIT_NO_EXPRESSION_TEXT` では `(expected)`・`(actual)`）。検証関数 `JiecTest_validateEQ` を `src/jiectest_validate_bool.iec` に追加しました。
 
 ### 不具合の修正 / Bug fixes
 
@@ -27,15 +27,14 @@
 
 ### ドキュメント / Documentation
 
-- README に「自分のプロジェクトで使う」の節を追加しました。プロジェクトの構成の例、jier での実行（`-I` の指定、相対パス、終了コード）、グローバル変数の宣言（`DEFINE_CONFIGURATION` の引数に 1 行に 1 つ）、テスト名とほかの POU の名前の衝突を説明します。
-- README に「タイマを使うテスト」の節を追加しました。jier の `--cycle-time`（Jiecc 9.8.0）でタイマが切れるサイクルを毎回同じにする方法と、PLC で出力を待って確かめる書き方を説明します。ゴールデンのケース `test/golden/timer_cycle_time.iec` を追加しました。
+- README に「自分のプロジェクトで使う」の節を追加しました（プロジェクトの構成の例、jier での実行の `-I`・相対パス・終了コード、グローバル変数は `DEFINE_CONFIGURATION` の引数に 1 行に 1 つ書くこと、テスト名とほかの POU の名前の衝突）。
+- README に「タイマを使うテスト」の節を追加しました（jier の `--cycle-time`（Jiecc 9.8.0）でタイマが切れるサイクルを毎回同じにする方法、PLC で出力を待って確かめる書き方）。ゴールデンのケース `test/golden/timer_cycle_time.iec` を追加しました。
 - README の再実行の説明に、テストプログラムの FB のインスタンスとグローバル変数も初期化されないことと、最初のサイクルで初期化する書き方を加えました。
-- README に「よくあるエラー」の節を追加しました。jier で出る主なエラーの文面と原因の表です。`src/jiecunit_core.iec` の、構成が無いときにエラーになる行の前に、その意味のコメントを加えました。
+- README に「よくあるエラー」の節（jier で出る主なエラーの文面と原因の表）を追加しました。`src/jiecunit_core.iec` の、構成が無いときにエラーになる行の前に、その意味のコメントを加えました。
 
 ### その他 / Other
 
 - `JiecTest_t` にフィールド `test_filter`・`skip_remaining` を追加しました。グローバル変数は増やしていないので、構成を手で書いている場合も変更は要りません。
-- `JiecTest_enterTest` は、`skip_remaining` が true のとき（FAIL_FAST で残りのテストをスキップするとき）、テストをスキップにして非活性にし、false を返します。テストの見出し（`TEST_S` などのマクロ）は、`JiecTest_enterTest` の後でテストが非活性なら戻ります。テストの見出しを手で書いて `JiecTest_enterTest` を呼んでいる場合は、同じ判定を足さないと、FAIL_FAST でスキップしたテストの本体が実行されます。
 - `sys/sys.iec` に `jiec_wildcard_match`（`*`・`?` のワイルドカードの照合）、`src/jiecunit_jiectest.iec` に `JiecTest_splitFilter`・`JiecTest_matchesSplitFilter`・`JiecTest_matchesFilter`・`JiecTest_matchesPatterns` を追加しました。
 
 ## 8.2.0 (2026-11-28)
