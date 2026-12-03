@@ -35,6 +35,7 @@
 ### その他 / Other
 
 - `JiecTest_t` にフィールド `test_filter`・`skip_remaining` を追加しました。グローバル変数は増やしていないので、構成を手で書いている場合も変更は要りません。
+- jier（`jiecc --run`）では、Jiecc 9.8.0 より新しい版のとき、`sys/sys_conv.iec` の `bool_to_string`・`uint_to_uint`・`udint_to_udint` を定義せず、jier の標準 POU を使います。9.8.0 より後の jier は、標準 POU と同じ名前の定義を `DUPLICATE_SYMBOL` にし、`bool_to_string` は JiecUnit と同じ `'true'`・`'false'` を返します。Jiecc 9.8.0 と、PLC のターゲットでは、従来どおり JiecUnit が定義します。
 - `sys/sys.iec` に `jiec_wildcard_match`（`*`・`?` のワイルドカードの照合）、`src/jiecunit_jiectest.iec` に `JiecTest_splitFilter`・`JiecTest_matchesSplitFilter`・`JiecTest_matchesFilter`・`JiecTest_matchesPatterns` を追加しました。
 
 ## 8.2.0 (2026-11-28)
