@@ -30,7 +30,8 @@ The output of a run with JIECUNIT_BRIEF (announced by its "Note: JiecUnit
 brief output" line before the "Running" line) is not converted: it has no
 lines of the passed tests, and the lines of a failure come before the name of
 its test, so the lines cannot be assigned to the tests without guessing. Such
-a run gives only the error "(run)".
+a run gives only the error "(run)", with the "[  ERROR ]" lines of the runner
+and the warnings of the run.
 Characters that XML cannot hold (the
 control characters other than tab, newline and carriage return) are replaced
 with "?".
@@ -181,12 +182,13 @@ def parse(lines, default_class):
                 state.problems.append('test {} started after the summary of the run'.format(m.group(1)))
             state.open_test(m.group(1), default_class)
             continue
-        # In a brief run (not converted), the errors and the result lines are
-        # outside a test as printed: they are not problems of their own.
+        # In a brief run (not converted), the result lines are outside a test
+        # as printed: they are not problems of their own. An error of the
+        # runner (a test not in a task, ...) is kept, so that the error "(run)"
+        # shows its cause.
         m = _ERROR_RE.match(line)
         if m:
-            if not state.brief:
-                state.problems.append('error outside a test: ' + m.group(1))
+            state.problems.append('error outside a test: ' + m.group(1))
             continue
         m = _RESULT_RE.search(line)
         if m and not _FAILED_NAME_RE.match(line):
@@ -482,6 +484,9 @@ def self_test():
     # The problems of a brief run are kept with the brief problem.
     _, problems = convert(brief + '[ WARNING] The console buffer is full (CONSOLE_MAX_ROWS=8); older lines may have been overwritten.\n', 'f')
     _check(len(problems) == 2 and problems[0] == _BRIEF_PROBLEM and 'console buffer' in problems[1], problems)
+    # The errors of the runner in a brief run are kept with the brief problem.
+    _, problems = convert(brief.replace('[ FAILED ] t (n/a)\n', "[  ERROR ] The program 'x' was not found in active tasks.\n[ FAILED ] t (n/a)\n"), 'f')
+    _check(len(problems) == 2 and problems[0] == _BRIEF_PROBLEM and "'x' was not found" in problems[1], problems)
     # A filter note before the run is not a problem.
     xml, problems = convert('Note: JiecUnit filter = t*\n' + first, 'f')
     _check(problems == [], problems)
