@@ -75,9 +75,9 @@ type
 		tmp_teardown_waits: dint;
 		(*{doc The total number of failed assertions of all tests.}*)
 		num_of_failures: dint;
-		(*{doc The filter that selects the tests of the next run (see JiecTest_splitFilter). JiecUnitMain sets it to JIECUNIT_FILTER in its first scan; a PLC tool can change it before setting g_jiecunit_rerun. JiecTest_initialize keeps it.}*)
+		(*{doc The filter that selects the tests of the next run (see JiecTest_splitFilter). JiecUnitMain sets it to the filter given at compile time in its first scan; a PLC tool can change it before setting g_jiecunit_rerun. JiecTest_initialize keeps it.}*)
 		test_filter: string[JIECUNIT_FILTER_MAX_SIZE];
-		(*{doc Whether the tests that have not started are skipped instead of run (set by JiecUnitMain after a failure with JIECUNIT_FAIL_FAST).}*)
+		(*{doc Whether the tests that have not started are skipped instead of run (set by JiecUnitMain after a failure when the tests stop at the first failure).}*)
 		skip_remaining: bool;
 	end
 end
@@ -533,8 +533,8 @@ end
 (*{doc Record that the active test program runs in the current cycle.
 Called by the header of every test every time the active test runs. In its
 first run, it also records the kind, the position and the display name of
-the test, and prints the "[ RUN    ]" line (not with JIECUNIT_BRIEF). If the
-remaining tests are skipped (skip_remaining, JIECUNIT_FAIL_FAST), the first
+the test, and prints the "[ RUN    ]" line (not in the brief output). If the
+remaining tests are skipped (skip_remaining, after the first failure), the first
 run marks the test as skipped, deactivates it and returns false: the caller
 must not run the SetUp or the body when the test is no longer active.
 @inout self The JiecTest_t structure.
