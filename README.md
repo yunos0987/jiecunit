@@ -347,7 +347,7 @@ $ jiecc --run test/test.iec -I. -I./sys -D "JIECUNIT_FILTER='Suite.*-Suite.slow'
 * 一覧にテストがあるのに 1 件も選ばれないときは、`Fatal error: the filter '...' matches none of the N tests.` と出して失敗します（終了コード 1）。書き誤ったフィルタが、0 件の合格に見えないようにするためです。
 * フィルタを指定したときは、選ばなかった名前について、一覧の重複（`Fatal error: program '...' is already registered.`）を検査しません。
 * PLC では、`g_jiectest.test_filter` を書き換えてから `g_jiecunit_rerun` を true にすると、ダウンロードし直さずに選ぶテストを変えられます（`g_jiectest.test_filter` の初期値は `JIECUNIT_FILTER` で、JiecUnitMain の最初のスキャンで設定します）。すべてのテストに戻すときは、`''` か `'*'` にします。
-* フィルタの長さは `JIECUNIT_FILTER_MAX_SIZE`（既定 128）文字までです。これより長いフィルタを `-D` で渡すと、jier では実行時のエラー（`string length ... exceeds the declared type`）になります。PLC のツールで `g_jiectest.test_filter` に書く場合は、ツールによっては切り詰められることがあるので、`Note: JiecUnit filter = ...` の行で実際に使われたフィルタを確かめてください。
+* フィルタの長さは `JIECUNIT_FILTER_MAX_SIZE`（既定 128）文字までです。OMRON の `string[N]` は終端を含むので、OMRON では 1 文字少ない 127 文字までです。これより長いフィルタを `-D` で渡すと、jier では実行時のエラー（`string length ... exceeds the declared type`）になります。PLC のツールでは、ビルドエラーになるか、切り詰められます。長いフィルタが要るときは、`-D JIECUNIT_FILTER_MAX_SIZE=...` で長さを変えます。PLC のツールで `g_jiectest.test_filter` に書く場合は、ツールによっては切り詰められることがあるので、`Note: JiecUnit filter = ...` の行で実際に使われたフィルタを確かめてください。
 * フィルタは、テストの登録（最初のスキャン）で、一覧の名前ごとに 1 文字ずつ照合します。テストとパターンが多いと、処理の遅い PLC では、そのスキャンが長くなります。フィルタが `''` か `'*'` のときは照合しません。
 
 #### 簡潔な出力（`JIECUNIT_BRIEF`）
