@@ -1,4 +1,4 @@
-[========] Running 2 tests.
+[========] Running 3 tests.
 [ RUN    ] test_long_trace
 test/golden/long_strings.iec:30: Failure
 Value of: false
@@ -20,9 +20,26 @@ Value of: false
 Expected: true
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbb
 [ FAILED ] test_long_values (n/a)
-[========] 2 tests ran. (n/a)
+[ RUN    ] test_long_array_name
+test/golden/long_strings.iec:53: Failure
+Expected equality of these values:
+  values_with_a_long_nam[
+    Which is: 2
+  other_values[1]
+    Which is: 9
+The arrays differ first at index 1.
+test/golden/long_strings.iec:54: Failure
+Expected equality of these values:
+  other_values[1]
+    Which is: 9
+  values_with_a_long_nam[
+    Which is: 2
+The arrays differ first at index 1.
+[ FAILED ] test_long_array_name (n/a)
+[========] 3 tests ran. (n/a)
 [ PASSED ] 0 tests.
-[ FAILED ] 2 tests, listed below.
+[ FAILED ] 3 tests, listed below.
 [ FAILED ] test_long_trace
 [ FAILED ] test_long_values
+[ FAILED ] test_long_array_name
 [exit code: 1]

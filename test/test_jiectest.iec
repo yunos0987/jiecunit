@@ -546,6 +546,42 @@ TEST_S(test_jiectest_testname)
 	EXPECT_EQ_STRING('!No available tests!', JiecTest_testname(jt, 99));
 END_TEST_S
 
+TEST_S(test_jiectest_indexed_text)
+	var
+		long_text: string[EXPRESSION_MAX_SIZE];
+		element_text: string[EXPRESSION_MAX_SIZE];
+		index: dint;
+	end
+	// Fact: JiecTest_indexedText appends the index in brackets to the text of the array.
+		// Arrange/Act/Assert
+	EXPECT_EQ_STRING('values[3]', JiecTest_indexedText(array_text:='values', index:=3));
+
+	// Fact: JiecTest_indexedText returns an empty string when there is no text of the array.
+		// Arrange/Act/Assert
+	EXPECT_EQ_STRING('', JiecTest_indexedText(array_text:='', index:=3));
+
+	// Fact: JiecTest_indexedText keeps a text of EXPRESSION_MAX_SIZE - 1 characters.
+		// Arrange
+	long_text := '';
+	for index := 1 to EXPRESSION_MAX_SIZE - 5 do
+		long_text := concat(long_text, 'a');
+	end_for;
+		// Act
+	element_text := JiecTest_indexedText(array_text:=long_text, index:=12);
+		// Assert
+	EXPECT_EQ_INT(EXPRESSION_MAX_SIZE - 1, len(element_text));
+	EXPECT_EQ_STRING('a[12]', right(element_text, 5));
+
+	// Fact: JiecTest_indexedText cuts a longer text to EXPRESSION_MAX_SIZE - 1 characters.
+		// Arrange
+	long_text := concat(long_text, 'a');
+		// Act
+	element_text := JiecTest_indexedText(array_text:=long_text, index:=12);
+		// Assert
+	EXPECT_EQ_INT(EXPRESSION_MAX_SIZE - 1, len(element_text));
+	EXPECT_EQ_STRING('a[12', right(element_text, 4));
+END_TEST_S
+
 TEST_S(test_jiectest_failure)
 	var
 		jt: JiecTest_t;

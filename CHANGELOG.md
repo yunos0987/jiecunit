@@ -2,6 +2,22 @@
 
 5.0.0 以降の変更を記録します。それ以前の変更は、Git の履歴と GitHub の Pull Request（https://github.com/yunos0987/jiecunit）を参照してください。
 
+## 未リリース / Unreleased
+
+### 互換性に影響する変更 / Breaking changes
+
+- 1 文字の入力と変数の名前を改名しました。CONTRIBUTING.md の命名規則（キーエンス・三菱の環境の制約で、アルファベット 1 文字の名前を使わない）に合わせるためです。KV Studio で 1 文字の名前が実際に拒まれるかは確かめていません。名前付きの引数（`s:=`・`a:=` など）で呼んでいる場合は、新しい名前に書き換えてください。位置で渡す呼び出しは変わりません（JiecUnit の中の呼び出しは、`JiecTest_almostEquals` のほかは位置で渡しています）。
+  - `sys/sys.iec` の `jiec_quote` の入力 `s` を `source_text` に、`jiec_wildcard_match` の入力 `s` を `text_str` にしました。JiecLib の `src/sys.iec` と同じ名前です。
+  - `src/jiectest_validate_ulp.iec` の `JiecTest_almostEquals` の入力 `a`・`b` を `first_value`・`second_value` に、`JiecTest_pow2` の入力 `n` を `exponent` にしました。両方の関数の内部の変数（`x`・`y`・`m`・`i`・`k`）も改名しました。
+
+### 動作の変更 / Behavior changes
+
+- `jiec_quote`（`sys/sys.iec`）は、復帰・改行・タブ・改ページ以外の制御文字（コード 1〜31 と 127）を、`$` と 2 桁の 16 進数で書くようにしました（エスケープ文字は `$1B`）。これまでは、その文字をそのまま入れていたため、結果が ST のリテラルとして正しくなく、`EXPECT_EQ_STRING` などの失敗メッセージにも制御文字がそのまま出ていました。結果が収まらないときの切り方は変わらず、エスケープの途中では切りません。失敗メッセージの値の表示が変わります。テストの合否は変わりません。コード 0 の文字は、これまでどおりそのまま入れます。
+
+### 不具合の修正 / Bug fixes
+
+- `EXPECT_EQ_ARRAY_*`・`EXPECT_NEAR_ARRAY_*` と、それぞれの `ASSERT_*` は、失敗を報告するときに、配列の式のテキストに添字を付けた `<配列>[<添字>]` が `EXPRESSION_MAX_SIZE` より長いと、Jiecc 9.10.0 の jier の実行を止めていました（`-D EXPRESSION_MAX_SIZE=16` で 14 文字の配列の名前など）。`JiecTest_indexedText`（`src/jiectest_validate_str.iec`）は、そのテキストを `EXPRESSION_MAX_SIZE` - 1 文字に切って返します（OMRON の終端の分）。ゴールデンのケース `test/golden/long_strings.iec` に確認を足しました。
+
 ## 8.4.0 (2026-12-06)
 
 ### 動作の変更 / Behavior changes
