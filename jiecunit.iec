@@ -1150,8 +1150,10 @@ end}
 // SCOPED_TRACE of Google Test. ST has no scopes that end by themselves, so
 // the statement is an argument. It must not return from the POU (an ASSERT_*
 // written directly in it): the trace would stay until the end of the cycle.
+// On jier, the text is cut to EXPRESSION_MAX_SIZE characters before it is
+// passed (jier stops on a longer one), and so it is evaluated twice.
 {#define SCOPED_TRACE(text_, statement_)
-	JiecTest_pushTrace(self:=_JIECTEST_, trace_text:=text_, file:=__FILE__, line:=__LINE__);
+	JiecTest_pushTrace(self:=_JIECTEST_, trace_text:=_jiec_fit(text_, EXPRESSION_MAX_SIZE), file:=__FILE__, line:=__LINE__);
 	statement_;
 	JiecTest_popTrace(_JIECTEST_)}
 

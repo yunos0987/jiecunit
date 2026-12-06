@@ -3,8 +3,15 @@
 {#include <jiecunit.iec>}
 
 TEST_S(test_one)
+	var
+		jt: JiecTest_t;
+	end
 	EXPECT_EQ_INT(MAX_TESTS, 2);
 	EXPECT_EQ_INT(STRING_MAX_SIZE, 200);
+	// The message for an index out of range is cut to TESTNAME_MAX_SIZE - 1
+	// characters.
+	JiecTest_initialize(jt);
+	EXPECT_EQ_STRING('!No available t', JiecTest_testname(jt, 0));
 END_TEST_S
 
 DEFINE_CONFIGURATION(

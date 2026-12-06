@@ -682,11 +682,22 @@ function JiecTest_pushTrace: bool
 		(*{doc The line number.}*)
 		line: dint;
 	end
+	var_temp
+		kept_size: dint;
+	end
 	JiecTest_pushTrace := true;
 	if (self.tmp_trace_depth >= 0) and (self.tmp_trace_depth < JIECUNIT_MAX_TRACE_DEPTH) then
 		self.tmp_trace_files[self.tmp_trace_depth] := file;
 		self.tmp_trace_lines[self.tmp_trace_depth] := line;
-		self.tmp_trace_texts[self.tmp_trace_depth] := trace_text;
+		// Cut a longer text explicitly: jier (Jiecc 9.10.0) stops on a string
+		// that does not fit. One character is left for the terminator on OMRON.
+		// left is given at most the length of the text (on jier, a larger
+		// length gives an empty string).
+		kept_size := len(trace_text);
+		if kept_size > JIECUNIT_TRACE_TEXT_MAX_SIZE - 1 then
+			kept_size := JIECUNIT_TRACE_TEXT_MAX_SIZE - 1;
+		end_if;
+		self.tmp_trace_texts[self.tmp_trace_depth] := left(trace_text, _jiec_to_strpos(kept_size));
 	elsif self.tmp_trace_depth = JIECUNIT_MAX_TRACE_DEPTH then
 		JiecTest_beginFailure(self:=self, file:=file, line:=line);
 		JiecTest_print(self, jiec_concat('SCOPED_TRACE is nested deeper than ', dint_to_string(JIECUNIT_MAX_TRACE_DEPTH), ' (JIECUNIT_MAX_TRACE_DEPTH); the inner texts are not shown.'));
@@ -985,7 +996,8 @@ end
 (*{doc Get the test name at the specified index.
 @inout self The JiecTest_t structure.
 @input test_index The index of the test case.
-@return The test name, or an error message if the index is out of range.}*)
+@return The test name, or an error message if the index is out of range (cut
+to TESTNAME_MAX_SIZE - 1 characters).}*)
 function JiecTest_testname: string[TESTNAME_MAX_SIZE]
 	_PROLOGUE_OF_FUNCTION_()
 	var_in_out self: JiecTest_t; end
@@ -993,10 +1005,24 @@ function JiecTest_testname: string[TESTNAME_MAX_SIZE]
 		(*{doc The index of the test case.}*)
 		test_index: dint;
 	end
+	var_temp
+		message: string[STRING_MAX_SIZE];
+		message_size: dint;
+	end
 	if (0 <= test_index) and (test_index < self.num_of_tests) then
 		JiecTest_testname := self.testnames[test_index];
 	else
-		JiecTest_testname := '!No available tests!';
+		// The message is longer than a small TESTNAME_MAX_SIZE; a string that
+		// does not fit stops jier (Jiecc 9.10.0).
+		// One character is left for the terminator on OMRON. left is given at
+		// most the length of the message (on jier, a larger length gives an
+		// empty string).
+		message := '!No available tests!';
+		message_size := len(message);
+		if message_size > TESTNAME_MAX_SIZE - 1 then
+			message_size := TESTNAME_MAX_SIZE - 1;
+		end_if;
+		JiecTest_testname := left(message, _jiec_to_strpos(message_size));
 	end_if;
 end
 
