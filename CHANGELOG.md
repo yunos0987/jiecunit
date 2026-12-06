@@ -6,6 +6,7 @@
 
 ### 動作の変更 / Behavior changes
 
+- Jiecc 9.10.0 の jier（`jiecc --run`）でテストを実行するには、JiecUnit 8.4.0 以降が要ります。JiecUnit 8.2.0 以前は、Jiecc 9.10.0 の jier では `sys/sys_conv.iec` の `bool_to_string` が `DUPLICATE_SYMBOL` になり、実行できません（下の「その他」）。長い文字列でも止まります（下の「不具合の修正」）。
 - `EXPECT_NEAR`・`EXPECT_NEAR_REL`（`JiecTest_validateNEAR`・`JiecTest_validateNEARREL`）と、それぞれの `ASSERT_*` は、許容誤差が NaN のとき、値が等しくても失敗にして false を返すようにしました。以前は値が等しいと成功にしていました。8.2.0 で README に書いた「NaN の許容誤差の結果は実装依存」を、この動作の説明に置き換えました。関数の説明にも、負または NaN の許容誤差が失敗になることを書きました。
 - `jiec_quote`（`sys/sys.iec`）は、復帰（CR）・改行（LF）・タブ・改ページを `$R`・`$L`・`$T`・`$P` で書き、クォートした結果が収まるとき（`STRING_MAX_SIZE` - 1 文字以下）は切らずに返すようにしました。これまでは、その文字をそのまま入れ、収まる文字列でも `...` の分の余白を常に取って切っていました。`EXPECT_EQ_STRING` などの失敗メッセージの値の表示が変わります（改行を含む値が 1 行で出る、上限に近い長さの値が切られない）。テストの合否は変わりません。
 - `JiecTest_enterTest` は、`skip_remaining` が true のとき（FAIL_FAST で残りのテストをスキップするとき）、テストをスキップにして非活性にし、false を返します。テストの見出し（`TEST_S` などのマクロ）は、`JiecTest_enterTest` の後でテストが非活性なら戻ります。テストの見出しを手で書いて `JiecTest_enterTest` を呼んでいる場合は、同じ判定を足さないと、FAIL_FAST でスキップしたテストの本体が実行されます。
@@ -40,7 +41,7 @@
 ### その他 / Other
 
 - `JiecTest_t` にフィールド `test_filter`・`skip_remaining` を追加しました。グローバル変数は増やしていないので、構成を手で書いている場合も変更は要りません。
-- jier（`jiecc --run`）では、Jiecc 9.8.0 より新しい版のとき、`sys/sys_conv.iec` の `bool_to_string`・`uint_to_uint`・`udint_to_udint` を定義せず、jier の標準 POU を使います。9.8.0 より後の jier は、標準 POU と同じ名前の定義を `DUPLICATE_SYMBOL` にし、`bool_to_string` は JiecUnit と同じ `'true'`・`'false'` を返します。Jiecc 9.8.0 と、PLC のターゲットでは、従来どおり JiecUnit が定義します。
+- jier（`jiecc --run`）では、Jiecc 9.8.0 より新しい版のとき、`sys/sys_conv.iec` の `bool_to_string`・`uint_to_uint`・`udint_to_udint` を定義せず、jier の標準 POU を使います。9.8.0 より後の jier（Jiecc 9.10.0 で確認）は、標準 POU と同じ名前の定義を `DUPLICATE_SYMBOL` にし、`bool_to_string` は JiecUnit と同じ `'true'`・`'false'` を返します。Jiecc 9.8.0 と、PLC のターゲットでは、従来どおり JiecUnit が定義します。
 - `sys/sys.iec` に `jiec_wildcard_match`（`*`・`?` のワイルドカードの照合）、`src/jiecunit_jiectest.iec` に `JiecTest_splitFilter`・`JiecTest_matchesSplitFilter`・`JiecTest_matchesFilter`・`JiecTest_matchesPatterns` を追加しました。
 
 ## 8.2.0 (2026-11-28)
