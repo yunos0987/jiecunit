@@ -1,0 +1,28 @@
+[========] Running 2 tests.
+[ RUN    ] test_long_trace
+test/golden/long_strings.iec:30: Failure
+Value of: false
+  Actual: false
+Expected: true
+JiecUnit trace:
+test/golden/long_strings.iec:30: abcdefghijklmno
+[ FAILED ] test_long_trace (n/a)
+[ RUN    ] test_long_values
+test/golden/long_strings.iec:42: Failure
+Expected equality of these values:
+  value_a
+    Which is: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  value_b
+    Which is: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+test/golden/long_strings.iec:43: Failure
+Value of: false
+  Actual: false
+Expected: true
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbb
+[ FAILED ] test_long_values (n/a)
+[========] 2 tests ran. (n/a)
+[ PASSED ] 0 tests.
+[ FAILED ] 2 tests, listed below.
+[ FAILED ] test_long_trace
+[ FAILED ] test_long_values
+[exit code: 1]

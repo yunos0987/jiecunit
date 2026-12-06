@@ -1,0 +1,35 @@
+Note: JiecUnit brief output (JIECUNIT_BRIEF): the passed tests are not shown.
+[========] Running 7 tests.
+a log line of a passing test
+test/golden/brief.iec:46: Failure
+Expected equality of these values:
+  1
+  2
+test/golden/brief.iec:34: Failure
+Expected: (value) > (0), actual: -1 vs 0
+JiecUnit trace:
+test/golden/brief.iec:47: the second check
+[ FAILED ] Suite.fails (n/a)
+test/golden/brief.iec:52: Failure (cycle 2)
+Value of: false
+  Actual: false
+Expected: true
+[ FAILED ] fails_in_cycle_2 (n/a)
+test/golden/brief.iec:57: Skipped
+not on this target
+[ SKIPPED] skipped (n/a)
+test/golden/brief.iec:26: Failure
+Expected equality of these values:
+  1
+  fixture.value
+    Which is: 2
+checked in the TearDown
+[ FAILED ] Fx.fails_in_teardown (n/a)
+[========] 7 tests ran. (n/a)
+[ PASSED ] 3 tests.
+[ SKIPPED] 1 tests.
+[ FAILED ] 3 tests, listed below.
+[ FAILED ] Suite.fails
+[ FAILED ] fails_in_cycle_2
+[ FAILED ] Fx.fails_in_teardown
+[exit code: 1]

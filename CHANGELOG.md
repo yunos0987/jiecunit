@@ -2,6 +2,48 @@
 
 5.0.0 以降の変更を記録します。それ以前の変更は、Git の履歴と GitHub の Pull Request（https://github.com/yunos0987/jiecunit）を参照してください。
 
+## 8.4.0 (2026-12-06)
+
+### 動作の変更 / Behavior changes
+
+- Jiecc 9.10.0 の jier（`jiecc --run`）でテストを実行するには、JiecUnit 8.4.0 以降が要ります。JiecUnit 8.2.0 以前は、Jiecc 9.10.0 の jier では `sys/sys_conv.iec` の `bool_to_string` が `DUPLICATE_SYMBOL` になり、実行できません（下の「その他」）。長い文字列でも止まります（下の「不具合の修正」）。
+- `EXPECT_NEAR`・`EXPECT_NEAR_REL`（`JiecTest_validateNEAR`・`JiecTest_validateNEARREL`）と、それぞれの `ASSERT_*` は、許容誤差が NaN のとき、値が等しくても失敗にして false を返すようにしました。以前は値が等しいと成功にしていました。8.2.0 で README に書いた「NaN の許容誤差の結果は実装依存」を、この動作の説明に置き換えました。関数の説明にも、負または NaN の許容誤差が失敗になることを書きました。
+- `jiec_quote`（`sys/sys.iec`）は、復帰（CR）・改行（LF）・タブ・改ページを `$R`・`$L`・`$T`・`$P` で書き、クォートした結果が収まるとき（`STRING_MAX_SIZE` - 1 文字以下）は切らずに返すようにしました。これまでは、その文字をそのまま入れ、収まる文字列でも `...` の分の余白を常に取って切っていました。`EXPECT_EQ_STRING` などの失敗メッセージの値の表示が変わります（改行を含む値が 1 行で出る、上限に近い長さの値が切られない）。テストの合否は変わりません。
+- `JiecTest_enterTest` は、`skip_remaining` が true のとき（FAIL_FAST で残りのテストをスキップするとき）、テストをスキップにして非活性にし、false を返します。テストの見出し（`TEST_S` などのマクロ）は、`JiecTest_enterTest` の後でテストが非活性なら戻ります。テストの見出しを手で書いて `JiecTest_enterTest` を呼んでいる場合は、同じ判定を足さないと、FAIL_FAST でスキップしたテストの本体が実行されます。
+
+### 新機能 / New features
+
+- フィルタを追加しました（Google Test の `--gtest_filter`）。`-D "JIECUNIT_FILTER='Suite.*-Suite.slow'"` で、実行するテストを選びます。形式は Google Test と同じ（`:` 区切りのパターン、`*`・`?`、`-` の後ろは除外）で、プログラム名と照合し、`.` は `_` に一致します。実行の初めに `Note: JiecUnit filter = ...` と出し、`Running N tests.` と集計は選んだテストの数になります。1 件も選ばれないときは `Fatal error: the filter '...' matches none of the N tests.` で失敗します（Google Test と違います）。PLC では、`g_jiectest.test_filter` を書き換えて `g_jiecunit_rerun` を true にすると、ダウンロードし直さずに選ぶテストを変えられます。フィルタの長さは `JIECUNIT_FILTER_MAX_SIZE`（既定 128。OMRON では終端を含むので 127 文字）までです。
+- 簡潔な出力を追加しました（Google Test の `--gtest_brief`）。`-D JIECUNIT_BRIEF` で、成功したテストの `[ RUN    ]`・`[     OK ]` の行を出しません。PLC の `g_console` の行を節約できます。失敗・スキップの詳細と結果行、`[  ERROR ]`、`JIECUNIT_LOG`、集計は出します。実行の初めに `Note: JiecUnit brief output (JIECUNIT_BRIEF): ...` と出します。`scripts/jiecunit_to_junit.py` は、この出力を変換せず、`(run)` のエラーにします（終了コード 1。ランナーの `[  ERROR ]` の行とコンソールの警告は、そのエラーに入れます）。
+- 最初の失敗で止める指定を追加しました（Google Test の `--gtest_fail_fast`）。`-D JIECUNIT_FAIL_FAST` で、テストが失敗したら `Note: JIECUNIT_FAIL_FAST: the remaining N tests are skipped.` と出し、残りのテストを SetUp・本体・TearDown を実行せずにスキップとして報告します（`[ RUN    ]` と `[ SKIPPED]`。理由の行は出しません）。
+- `=` で比べられる型なら型を問わない `EXPECT_EQ(expected, actual)`・`ASSERT_EQ` を追加しました。`(expected) = (actual)` で比べるので、列挙型など `EXPECT_EQ_<T>` の無い型に使えます。失敗では `Expected equality of these values:` と 2 つの式のテキストを出し、値は出しません（ST に任意の型の値を文字列にする手段が無いため。`JIECUNIT_NO_EXPRESSION_TEXT` では `(expected)`・`(actual)`）。検証関数 `JiecTest_validateEQ` を `src/jiectest_validate_bool.iec` に追加しました。
+
+### 不具合の修正 / Bug fixes
+
+- `scripts/run_tests.py` は、別のディレクトリにある同名のスイート（`a/test.iec` と `b/test.iec` など）のコンパイル結果を同じファイルに並列に書いていました。別のファイル（`a__test.<ターゲット>.xml`）に書きます。同名のスイートがないときのファイル名は変わりません。
+- `scripts/check_golden.py` は、タイムアウトしたケースで jiecc だけを終了させていたため、jiepp などの子プロセスが出力を握ったままだと、タイムアウトを過ぎても止まらず、Ctrl-C も効きませんでした。子プロセスも含めて終了させ（Windows は `taskkill /T`、POSIX はプロセスグループ。POSIX は未確認）、出力の待ち時間に上限（5 秒）を付けました。`run_tests.py` と `check_golden.py` に `--self-test` を追加し、`run_tests.py` のゴールデンの段で実行します。
+- `jiec_time_remainder`（`sys/sys_conv.iec`）は、単位を 2 倍ずつ大きくする回数に DINT の範囲の上限を付けていたため、小さい単位でとても遅くなっていました（`jiec_time_remainder(T#1d, T#0.000001ms)` は jier で 200 秒以内に終わりませんでした）。上限を外しました。結果は変わりません。
+- `time_to_literal`（`sys/sys_conv.iec`）は、TIME の最小値（-2^63 ns）の符号を反転する計算で TIME の範囲を超えていました。先に 1 日を取り出してから反転します。jier の TIME はあふれないので、jier ではこれまでも正しい結果でした（PLC では確かめていません）。
+- `samples/sample.iec` のテスト `test_RunningMean`・`RunningMeanFixture.follows_the_samples` が、PLC で再実行（`g_jiecunit_rerun`）すると失敗していました。テストプログラムの変数の FB のインスタンスが、前の実行の値を保っていたためです。`samples/sample_pous.iec` の `RunningMean` に入力 `reset` を加え、テストは最初のサイクルで `reset:=true` で呼びます。再実行を確かめるゴールデンのケース `test/golden/sample_rerun.iec` を追加しました。
+- Jiecc 9.10.0 の jier は、文字列を、宣言した長さより長いまま変数や入力に入れると、エラーで実行を止めます（Jiecc 9.8.0 までの jier は、黙って切っていました）。JiecUnit がこれに当たる次の場合を直し、jier では切って続けるようにしました。PLC 向けの出力は、`JiecTest_testname` と `JiecTest_pushTrace` のほかは変わりません。
+  - `SCOPED_TRACE` の文字列が `JIECUNIT_TRACE_TEXT_MAX_SIZE`（既定 128）か `EXPRESSION_MAX_SIZE` より長いとき。`JIECUNIT_TRACE_TEXT_MAX_SIZE` - 1 文字に切って保持します（OMRON の終端の分）。
+  - 失敗のメッセージの行（`jiec_concat` の結果）が `STRING_MAX_SIZE` より長いとき（`EXPECT_EQ_STRING` の長い値など）と、コンソールの 1 行が `CONSOLE_MAX_COLS` より長いとき。
+  - `JiecTest_testname` が範囲外の添字で返す文言 `!No available tests!`（20 文字）が、`TESTNAME_MAX_SIZE` に入らないとき。`TESTNAME_MAX_SIZE` - 1 文字に切って返します。
+  - 確かめるゴールデンのケース `test/golden/long_strings.iec` を追加し、`test/golden/config_overrides.iec` に `JiecTest_testname` の確認を足しました。
+
+### ドキュメント / Documentation
+
+- README に「自分のプロジェクトで使う」の節を追加しました（プロジェクトの構成の例、jier での実行の `-I`・相対パス・終了コード、グローバル変数は `DEFINE_CONFIGURATION` の引数に 1 行に 1 つ書くこと、テスト名とほかの POU の名前の衝突）。
+- README に「タイマを使うテスト」の節を追加しました（jier の `--cycle-time`（Jiecc 9.8.0）でタイマが切れるサイクルを毎回同じにする方法、PLC で出力を待って確かめる書き方）。ゴールデンのケース `test/golden/timer_cycle_time.iec` を追加しました。
+- README の再実行の説明に、テストプログラムの FB のインスタンスとグローバル変数も初期化されないことと、最初のサイクルで初期化する書き方を加えました。
+- README に「よくあるエラー」の節（jier で出る主なエラーの文面と原因の表）を追加しました。`src/jiecunit_core.iec` の、構成が無いときにエラーになる行の前に、その意味のコメントを加えました。
+
+### その他 / Other
+
+- `JiecTest_t` にフィールド `test_filter`・`skip_remaining` を追加しました。グローバル変数は増やしていないので、構成を手で書いている場合も変更は要りません。
+- jier（`jiecc --run`）では、Jiecc 9.8.0 より新しい版のとき、`sys/sys_conv.iec` の `bool_to_string`・`uint_to_uint`・`udint_to_udint` を定義せず、jier の標準 POU を使います。9.8.0 より後の jier（Jiecc 9.10.0 で確認）は、標準 POU と同じ名前の定義を `DUPLICATE_SYMBOL` にし、`bool_to_string` は JiecUnit と同じ `'true'`・`'false'` を返します。Jiecc 9.8.0 と、PLC のターゲットでは、従来どおり JiecUnit が定義します。
+- `sys/sys.iec` に `jiec_wildcard_match`（`*`・`?` のワイルドカードの照合）、`src/jiecunit_jiectest.iec` に `JiecTest_splitFilter`・`JiecTest_matchesSplitFilter`・`JiecTest_matchesFilter`・`JiecTest_matchesPatterns` を追加しました。
+
 ## 8.2.0 (2026-11-28)
 
 ### 動作の変更 / Behavior changes

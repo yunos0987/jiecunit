@@ -246,6 +246,11 @@
 	end_if}
 {#define _VALIDATE_NEAR_REL_MSG(die, val1, val2, rel_error, message, text1, text2, text3)   _VALIDATE_NEAR_REL_(die, val1, val2, rel_error, message, text1, text2, text3)}
 
+{#define _VALIDATE_EQ_ANY_MSG(die_, expected_, actual_, message_, expected_text_, actual_text_)
+	if not JiecTest_validateEQ(self:=_JIECTEST_, is_equal:=(expected_) = (actual_), message:=message_, die:=die_, file:=__FILE__, line:=__LINE__, expected_text:=expected_text_, actual_text:=actual_text_) then
+		_ON_FAILED_ACTION(die_);
+	end_if}
+
 {#define _VALIDATE_FAILURE_(die_, message_)
 	JiecTest_beginFailure(self:=_JIECTEST_, file:=__FILE__, line:=__LINE__);
 	JiecTest_print(_JIECTEST_, 'Failed');
@@ -354,6 +359,10 @@ program {__func__:this_name} JiecUnitMain
 	// g_jiecunit_rerun requests another run.
 	{#define _bye(rc)               _JIECUNIT_WARN_IF_CONSOLE_WRAPPED(); _publish_end(rc); done := true; return}
 {#endif}
+	// An error that a global variable of JiecUnit (g_console, ...) is missing,
+	// on the next lines or in another file of JiecUnit, means that the
+	// configuration is missing: write DEFINE_CONFIGURATION(_JIEC_TESTNAMES_LIST_(...))
+	// once, after all tests.
 	_DEFINE_SYS_IN_POU_();
 	_DECLARE_CONSOLE_IN_POU_();
 	_DECLARE_EXTERNAL_JIEC_TESTNAMES();
@@ -371,6 +380,13 @@ program {__func__:this_name} JiecUnitMain
 		testname_index: dint;
 		testname: string[TESTNAME_MAX_SIZE];
 		register_result: dint;
+		// The filter: g_jiectest.test_filter is set to JIECUNIT_FILTER in the first
+		// scan, and split once per run.
+		filter_initialized: bool := false;
+		is_filtered: bool;
+		filter_positive: string[JIECUNIT_FILTER_MAX_SIZE];
+		filter_negative: string[JIECUNIT_FILTER_MAX_SIZE];
+		num_of_listed_tests: dint;
 		//
 		is_first_scan: bool := true;
 		// Whether a test was active when this program finished its previous
@@ -390,6 +406,12 @@ program {__func__:this_name} JiecUnitMain
 		// The count of tests reported as skipped, i.e. tests where _JIECTEST_.tmp_is_skipped was set (see JiecTest_skip).
 		num_of_skipped_tests: dint := 0;
 	end
+	// The initial filter, set before the first run starts (also with
+	// JIECUNIT_MANUAL_START, so that a filter written before the start is kept).
+	if not filter_initialized then
+		_JIECTEST_.test_filter := JIECUNIT_FILTER;
+		filter_initialized := true;
+	end_if;
 	if done then
 		if not _JIECUNIT_RERUN_ then
 			return;
@@ -416,11 +438,29 @@ program {__func__:this_name} JiecUnitMain
 		_JIECUNIT_RESULT_.all_passed := false;
 		inc(_JIECUNIT_RESULT_.run_count);
 		_initialize();
+		// The filter selects the tests to register. It is split once, and
+		// not matched at all when it selects every test.
+		is_filtered := (_JIECTEST_.test_filter <> '') and (_JIECTEST_.test_filter <> '*');
+		if is_filtered then
+			puts(jiec_concat('Note: JiecUnit filter = ', _JIECTEST_.test_filter));
+			JiecTest_splitFilter(filter_text:=_JIECTEST_.test_filter, positive_patterns:=filter_positive, negative_patterns:=filter_negative);
+		end_if;
+{#ifdef JIECUNIT_BRIEF}
+		// Also tells scripts/jiecunit_to_junit.py that the run is brief.
+		puts('Note: JiecUnit brief output (JIECUNIT_BRIEF): the passed tests are not shown.');
+{#endif}
 		// register tests
+		num_of_listed_tests := 0;
 		for testname_index := 0 to MAX_TESTS - 1 do
 			testname := _JIECTESTNAMES_[testname_index];
 			if (testname <> '') and (testname <> this_name) then
-				register_result := _register(testname);
+				inc(num_of_listed_tests);
+				register_result := 0;
+				if not is_filtered then
+					register_result := _register(testname);
+				elsif JiecTest_matchesSplitFilter(positive_patterns:=filter_positive, negative_patterns:=filter_negative, test_name:=testname) then
+					register_result := _register(testname);
+				end_if;
 				if register_result = -1 then
 					puts(jiec_concat('Fatal error: program $'', testname, '$' is already registered.'));
 					_bye(1);
@@ -430,6 +470,12 @@ program {__func__:this_name} JiecUnitMain
 				end_if;
 			end_if;
 		end_for;
+		// A filter that selects none of the listed tests is an error: a
+		// misspelled filter must not pass as a run of 0 tests.
+		if is_filtered and (num_of_listed_tests > 0) and _no_tests() then
+			puts(jiec_concat('Fatal error: the filter $'', _JIECTEST_.test_filter, '$' matches none of the ', dint_to_string(num_of_listed_tests), ' tests.'));
+			_bye(1);
+		end_if;
 		puts(jiec_concat('[========] Running ', dint_to_string(_num_of_tests()), ' tests.'));
 		_JIECUNIT_RESULT_.num_of_tests := _num_of_tests();
 		is_first_scan := false;
@@ -447,7 +493,9 @@ program {__func__:this_name} JiecUnitMain
 				if _JIECTEST_.tmp_exec_count = 0 then
 					if JiecTest_currentCycle(_JIECTEST_) = 0 then
 						// The test program never ran, so it has not printed its RUN line.
+{#ifndef JIECUNIT_BRIEF}
 						puts(jiec_concat('[ RUN    ] ', _display_name()));
+{#endif}
 						_runner_error(jiec_concat('The program $'', _active_testname(), '$' was not found in active tasks.'));
 					else
 						_runner_error(jiec_concat('The program $'', _active_testname(), '$' did not run in cycle ', dint_to_string(JiecTest_currentCycle(_JIECTEST_)), '. Assign it to the task of JiecUnitMain.'));
@@ -505,11 +553,21 @@ program {__func__:this_name} JiecUnitMain
 				failed_testnames[num_of_failed_tests] := _display_name();
 				inc(num_of_failed_tests);
 				puts(jiec_concat('[ FAILED ] ', _display_name(), ' ', _JIECUNIT_ELAPSED_TEXT(active_test_accumulated_time_in_us)));
+{#ifdef JIECUNIT_FAIL_FAST}
+				// Skip the tests that have not started (each one still runs
+				// for one cycle, to report itself as skipped by its name).
+				if (not _JIECTEST_.skip_remaining) and (_active_test_index() < _num_of_tests() - 1) then
+					_JIECTEST_.skip_remaining := true;
+					puts(jiec_concat('Note: JIECUNIT_FAIL_FAST: the remaining ', dint_to_string(_num_of_tests() - 1 - _active_test_index()), ' tests are skipped.'));
+				end_if;
+{#endif}
 			elsif _JIECTEST_.tmp_is_skipped then
 				inc(num_of_skipped_tests);
 				puts(jiec_concat('[ SKIPPED] ', _display_name(), ' ', _JIECUNIT_ELAPSED_TEXT(active_test_accumulated_time_in_us)));
+{#ifndef JIECUNIT_BRIEF}
 			else
 				puts(jiec_concat('[     OK ] ', _display_name(), ' ', _JIECUNIT_ELAPSED_TEXT(active_test_accumulated_time_in_us)));
+{#endif}
 			end_if;
 			_JIECUNIT_RESULT_.num_of_failed := num_of_failed_tests;
 			_JIECUNIT_RESULT_.num_of_skipped := num_of_skipped_tests;

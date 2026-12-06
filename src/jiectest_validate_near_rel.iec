@@ -9,7 +9,7 @@ the values are then tested as JiecTest_validateNEAR does (infinities included).
 @inout self The JiecTest_t structure.
 @input val1 The first value.
 @input val2 The second value.
-@input rel_error The allowed relative error.
+@input rel_error The allowed relative error. A negative or NaN value is an error: it records a failure and the function returns false, even if the values are equal.
 @input message The failure message.
 @input die Whether to abort the test on failure. Default: true
 @input file The source file name.
@@ -54,6 +54,14 @@ function JiecTest_validateNEARREL: bool
 	if rel_error < 0.0 then
 		JiecTest_beginFailure(self:=self, file:=file, line:=line);
 		JiecTest_print(self, jiec_concat('The relative error must not be negative, but ', lreal_to_string(rel_error), ' was given.'));
+		JiecTest_endFailure(self:=self, message:=message, die:=die);
+		JiecTest_validateNEARREL := false;
+		return;
+	end_if;
+	// A NaN tolerance always fails, even for equal values (a NaN is not equal to itself).
+	if rel_error <> rel_error then
+		JiecTest_beginFailure(self:=self, file:=file, line:=line);
+		JiecTest_print(self, 'The relative error must not be NaN.');
 		JiecTest_endFailure(self:=self, message:=message, die:=die);
 		JiecTest_validateNEARREL := false;
 		return;

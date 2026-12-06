@@ -1,0 +1,38 @@
+// golden-args: -D JIECUNIT_NO_HALT --max-cycles 200
+// The tests of samples/sample.iec pass again when they run again on a PLC
+// (g_jiecunit_rerun): the variables of the test programs keep their values, so
+// the tests reset their function blocks in their first cycle. A monitor
+// program (as the PLC tools would do) requests one rerun, and stops after it.
+{#include <jiecunit.iec>}
+
+// Stands for the PLC tools.
+program monitor
+	DECLARE_EXTERNAL_JIECUNIT_RESULT();
+	_DECLARE_CONSOLE_IN_POU_();
+	var
+		monitor_step: dint;
+	end
+	if (monitor_step = 0) and (_JIECUNIT_RESULT_.state = 2) then
+		_JIECUNIT_RERUN_ := true;
+		monitor_step := 1;
+	elsif (monitor_step = 1) and (_JIECUNIT_RESULT_.state = 1) then
+		monitor_step := 2;
+	elsif (monitor_step = 2) and (_JIECUNIT_RESULT_.state = 2) then
+		puts(jiec_concat('monitor: run ', dint_to_string(_JIECUNIT_RESULT_.run_count), ' all_passed=', bool_to_string(_JIECUNIT_RESULT_.all_passed)));
+		halt(code := 0);
+	end_if;
+end
+
+// The configuration of the sample, with the monitor program in the task.
+{#undef DEFINE_CONFIGURATION}
+{#define DEFINE_CONFIGURATION(var_global_decls)
+	configuration MainConfiguration
+		resource MainResource on MainPLC
+			_DEFINE_SYS_IN_CONFIGURATION_();
+			_DEFINE_CONSOLE_IN_CONFIGURATION_();
+			var_global_decls
+			program monitor with JiecUnitTask: monitor();
+		end
+	end
+}
+{#include "../../samples/sample.iec"}

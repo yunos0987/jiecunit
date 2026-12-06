@@ -2,9 +2,9 @@
 {#define __JIECUNIT_CONFIG_IEC__}
 
 {#define _JIECUNIT          true}
-{#define _JIECUNIT_FULL_VER 80200}
-{#define _JIECUNIT_VER      802}
-{#define _JIECUNIT_VERSION  "8.2.0"}
+{#define _JIECUNIT_FULL_VER 80400}
+{#define _JIECUNIT_VER      804}
+{#define _JIECUNIT_VERSION  "8.4.0"}
 
 {#ifdef _JIECC}
 {#if _JIECC_FULL_VER < 90400}
@@ -87,6 +87,22 @@
 {#endif}
 {#if JIECUNIT_TRACE_TEXT_MAX_SIZE > STRING_MAX_SIZE}
 {#error JiecUnit: the maximum length of a trace text must not exceed the maximum length of a STRING.}
+{#endif}
+
+// The filter that selects the tests to run, as a string literal (like
+// --gtest_filter of Google Test): -D "JIECUNIT_FILTER='Suite.*-Suite.slow'".
+// The empty string selects every test. It is the initial value of
+// g_jiectest.test_filter, which can be changed before a rerun on a PLC.
+{#ifndef JIECUNIT_FILTER}
+{#define JIECUNIT_FILTER ''}
+{#endif}
+
+// The maximum length of the filter.
+{#ifndef JIECUNIT_FILTER_MAX_SIZE}
+{#define JIECUNIT_FILTER_MAX_SIZE 128}
+{#endif}
+{#if JIECUNIT_FILTER_MAX_SIZE > STRING_MAX_SIZE}
+{#error JiecUnit: the maximum length of the filter must not exceed the maximum length of a STRING.}
 {#endif}
 
 {#endif}

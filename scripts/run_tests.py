@@ -85,9 +85,35 @@ def _suite_stem(suite):
     return os.path.splitext(os.path.basename(suite))[0]
 
 
-def compile_suite(jiecc, root, suite, target, outdir, timeout, flags):
-    # type: (str, str, str, str, str, int, list) -> tuple
-    out_xml = os.path.join(outdir, '{}.{}.xml'.format(_suite_stem(suite), target))
+def output_stems(suites):
+    # type: (list) -> dict
+    """Map each suite to the name used for its compiled XML file.
+
+    The name is the suite file name without the extension, so that the files
+    of suites with different names are named <stem>.<target>.xml. When two
+    different suites have the same file name in different directories (such as
+    a/test.iec and b/test.iec), compiling them in parallel into one directory
+    would write the same file; those suites use their path without the
+    extension instead, with each path separator (and drive colon) replaced by
+    "__" (for example a__test)."""
+    normalized = {}
+    for suite in suites:
+        normalized[suite] = os.path.normpath(suite)
+    owners = {}
+    for suite, path in normalized.items():
+        owners.setdefault(_suite_stem(suite), set()).add(path)
+    stems = {}
+    for suite, path in normalized.items():
+        stem = _suite_stem(suite)
+        if len(owners[stem]) > 1:
+            stem = re.sub(r'[\\/:]+', '__', os.path.splitext(path)[0]).strip('_')
+        stems[suite] = stem
+    return stems
+
+
+def compile_suite(jiecc, root, suite, target, outdir, timeout, flags, stem=None):
+    # type: (str, str, str, str, str, int, list, str) -> tuple
+    out_xml = os.path.join(outdir, '{}.{}.xml'.format(stem or _suite_stem(suite), target))
     cmd = [
         jiecc, '-c', suite,
         '-I', root,
@@ -221,7 +247,7 @@ def run_golden(jiecc, root, timeout):
     # type: (str, str, int) -> tuple
     # The JUnit converter and the error line check are tested here too: both
     # depend on the output format.
-    for name in ('jiecunit_to_junit.py', 'jiecc_common.py'):
+    for name in ('jiecunit_to_junit.py', 'jiecc_common.py', 'run_tests.py', 'check_golden.py'):
         selftest = subprocess.run(
             [sys.executable, os.path.join(root, 'scripts', name), '--self-test'],
             cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -243,8 +269,32 @@ def run_golden(jiecc, root, timeout):
     return True, lines[-1] if lines else ''
 
 
+def self_test():
+    # type: () -> int
+    failed = []
+    stems = output_stems(['test/test.iec', 'samples/sample.iec'])
+    if stems != {'test/test.iec': 'test', 'samples/sample.iec': 'sample'}:
+        failed.append('names without a collision changed: {!r}'.format(stems))
+    stems = output_stems(['a/test.iec', 'b/test.iec', 'samples/sample.iec'])
+    if len(set(stems.values())) != 3:
+        failed.append('same file names in different directories collide: {!r}'.format(stems))
+    if stems['a/test.iec'] != 'a__test' or stems['samples/sample.iec'] != 'sample':
+        failed.append('unexpected names: {!r}'.format(stems))
+    stems = output_stems(['test/test.iec', 'test/../test/test.iec'])
+    if len(set(stems.values())) != 1 or stems['test/test.iec'] != 'test':
+        failed.append('the same suite written twice must keep its name: {!r}'.format(stems))
+    for line in failed:
+        print('FAIL: ' + line)
+    if failed:
+        return 1
+    print('OK: run_tests self-test passed.')
+    return 0
+
+
 def main():
     # type: () -> int
+    if sys.argv[1:] == ['--self-test']:
+        return self_test()
     parser = argparse.ArgumentParser(
         description='Compile and run the JiecUnit test suites with jiecc. '
                      'A run is judged by its stdout summary lines and also '
@@ -334,11 +384,12 @@ def main():
     try:
         if do_compile:
             jobs = [(suite, target) for suite in args.suites for target in targets]
+            stems = output_stems(args.suites)
             pool = concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs)
             try:
                 futures = [
                     pool.submit(compile_suite, jiecc, root, suite, target, outdir,
-                                args.timeout, flags)
+                                args.timeout, flags, stems[suite])
                     for suite, target in jobs]
                 # Collect in submission order so the table order does not
                 # depend on which compile finishes first.

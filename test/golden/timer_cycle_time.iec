@@ -1,0 +1,43 @@
+// golden-args: --cycle-time 100ms --max-cycles 200
+// With --cycle-time, jier advances the clock of the standard timers by the
+// given time in every scan (and does not wait between scans), so a timer
+// expires in the same cycle in every run: a TON of 2 s at 100 ms a scan
+// expires in the 21st cycle (cycle 20), 2 s after the cycle it started in.
+{#include <jiecunit.iec>}
+
+TEST_M(test_ton_expires_after_its_preset_time)
+	var
+		delay_timer: ton;
+	end
+	delay_timer(in := true, pt := time#2s);
+	if CURRENT_CYCLE() = 19 then
+		EXPECT_FALSE(delay_timer.q);
+		EXPECT_EQ_TIME(time#1s900ms, delay_timer.et);
+	elsif CURRENT_CYCLE() = 20 then
+		EXPECT_TRUE(delay_timer.q);
+		EXPECT_EQ_TIME(time#2s, delay_timer.et);
+		EOT();
+	end_if;
+END_TEST_M
+
+// A test that waits for the output instead (as on a PLC, where the timers run
+// in real time), with a limit on its cycles.
+TEST_M(test_ton_wait_for_the_output)
+	var
+		delay_timer: ton;
+	end
+	SET_TEST_MAX_CYCLES(100);
+	delay_timer(in := true, pt := time#3s);
+	if delay_timer.q then
+		// (et stops at the preset time.)
+		EXPECT_EQ_TIME(time#3s, delay_timer.et);
+		EOT();
+	end_if;
+END_TEST_M
+
+DEFINE_CONFIGURATION(
+	_JIEC_TESTNAMES_LIST_(
+		test_ton_expires_after_its_preset_time,
+		test_ton_wait_for_the_output
+	)
+)

@@ -1,0 +1,24 @@
+// golden-args: -D JIECUNIT_FAIL_FAST
+// With JIECUNIT_FAIL_FAST, a failure of the last test leaves no test to skip:
+// no Note line. Without a failure, every test runs.
+{#include <jiecunit.iec>}
+
+TEST_S(passes)
+	EXPECT_TRUE(true);
+END_TEST_S
+
+TEST_S(also_passes)
+	EXPECT_TRUE(true);
+END_TEST_S
+
+TEST_S(fails_last)
+	ADD_FAILURE('the last test fails');
+END_TEST_S
+
+DEFINE_CONFIGURATION(
+	_JIEC_TESTNAMES_LIST_(
+		passes,
+		also_passes,
+		fails_last
+	)
+)

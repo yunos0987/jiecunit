@@ -35,6 +35,16 @@ TEST_S(test_jiectest_initialize)
 	EXPECT_EQ_STRING('', jt.tmp_test_file);
 	EXPECT_EQ_INT(0, jt.tmp_test_line);
 	EXPECT_EQ_INT(0, jt.num_of_failures);
+
+	// Fact: JiecTest_initialize clears skip_remaining and keeps the filter.
+		// Arrange
+	jt.skip_remaining := true;
+	jt.test_filter := 'Suite.*';
+		// Act
+	JiecTest_initialize(jt);
+		// Assert
+	EXPECT_FALSE(jt.skip_remaining);
+	EXPECT_EQ_STRING('Suite.*', jt.test_filter);
 END_TEST_S
 
 TEST_S(test_jiectest_begin_test)
@@ -69,6 +79,16 @@ TEST_S(test_jiectest_begin_test)
 	EXPECT_EQ_INT(1, jt.num_of_tests);
 	EXPECT_EQ_INT(0, jt.tmp_active_test_index);
 	EXPECT_EQ_INT(5, jt.num_of_failures);
+
+	// Fact: JiecTest_beginTest keeps skip_remaining and the filter (they belong to the run, not to a test).
+		// Arrange
+	jt.skip_remaining := true;
+	jt.test_filter := 'Suite.*';
+		// Act
+	JiecTest_beginTest(jt);
+		// Assert
+	EXPECT_TRUE(jt.skip_remaining);
+	EXPECT_EQ_STRING('Suite.*', jt.test_filter);
 END_TEST_S
 
 TEST_S(test_jiectest_enter_test)
@@ -126,6 +146,22 @@ TEST_S(test_jiectest_enter_test)
 		// Assert
 	EXPECT_TRUE(first);
 	EXPECT_EQ_STRING('prog', JiecTest_activeDisplayName(jt));
+
+	// Fact: when the remaining tests are skipped, the first run records the test, marks it as skipped, deactivates it and returns false.
+		// Arrange
+	JiecTest_beginTest(jt);
+	JiecTest_activate(jt);
+	jt.tmp_capturing := true;
+	jt.skip_remaining := true;
+		// Act
+	first := JiecTest_enterTest(self:=jt, single_cycle:=false, file:='c.iec', line:=30, display_name:='Suite.skipped');
+		// Assert
+	EXPECT_FALSE(first);
+	EXPECT_TRUE(jt.tmp_is_skipped);
+	EXPECT_FALSE(JiecTest_isActive(jt));
+	EXPECT_EQ_STRING('Suite.skipped', JiecTest_activeDisplayName(jt));
+	EXPECT_EQ_STRING('c.iec', jt.tmp_test_file);
+
 END_TEST_S
 
 TEST_S(test_jiectest_teardown)
@@ -532,4 +568,65 @@ TEST_S(test_jiectest_failure)
 	JiecTest_failure(jt, '', true, TestName, __LINE__);
 		// Assert
 	EXPECT_EQ_INT(2, jt.num_of_failures);
+END_TEST_S
+
+TEST_S(test_jiectest_matches_filter)
+	// Fact: A filter of positive patterns selects the names that match one of them.
+		// Arrange/Act/Assert
+	EXPECT_TRUE(JiecTest_matchesFilter('test_a', 'test_a'));
+	EXPECT_FALSE(JiecTest_matchesFilter('test_a', 'test_b'));
+	EXPECT_TRUE(JiecTest_matchesFilter('test_*', 'test_b'));
+	EXPECT_TRUE(JiecTest_matchesFilter('x:test_?:y', 'test_b'));
+	EXPECT_FALSE(JiecTest_matchesFilter('x:test_?:y', 'test_bc'));
+	EXPECT_TRUE(JiecTest_matchesFilter('*', 'anything'));
+
+	// Fact: A dot in the filter matches the underscore between the suite and the name.
+		// Arrange/Act/Assert
+	EXPECT_TRUE(JiecTest_matchesFilter('Suite.name', 'Suite_name'));
+	EXPECT_TRUE(JiecTest_matchesFilter('Suite.*', 'Suite_name'));
+	EXPECT_FALSE(JiecTest_matchesFilter('Suite.*', 'Other_name'));
+
+	// Fact: The patterns after the first dash exclude names.
+		// Arrange/Act/Assert
+	EXPECT_TRUE(JiecTest_matchesFilter('Suite.*-Suite.slow', 'Suite_fast'));
+	EXPECT_FALSE(JiecTest_matchesFilter('Suite.*-Suite.slow', 'Suite_slow'));
+	EXPECT_FALSE(JiecTest_matchesFilter('Suite.*-*fast:*slow', 'Suite_fast'));
+
+	// Fact: Without positive patterns, every name that is not excluded is selected.
+		// Arrange/Act/Assert
+	EXPECT_TRUE(JiecTest_matchesFilter('-slow_*', 'fast_one'));
+	EXPECT_FALSE(JiecTest_matchesFilter('-slow_*', 'slow_one'));
+
+	// Fact: Empty patterns (between colons, or after a trailing dash) match no name.
+		// Arrange/Act/Assert
+	EXPECT_FALSE(JiecTest_matchesFilter('a::b', 'c'));
+	EXPECT_TRUE(JiecTest_matchesFilter('a::b', 'b'));
+	EXPECT_TRUE(JiecTest_matchesFilter('a-', 'a'));
+	EXPECT_TRUE(JiecTest_matchesFilter('a:-:', 'a'));
+END_TEST_S
+
+TEST_S(test_jiectest_split_filter)
+	var
+		positive_patterns: string[JIECUNIT_FILTER_MAX_SIZE];
+		negative_patterns: string[JIECUNIT_FILTER_MAX_SIZE];
+	end
+	// Fact: JiecTest_splitFilter replaces dots, separates the lists at the first dash, and uses a star without positive patterns.
+		// Arrange
+	positive_patterns := 'old';
+	negative_patterns := 'old';
+		// Act
+	JiecTest_splitFilter(filter_text:='A.*:b-c.d-e', positive_patterns:=positive_patterns, negative_patterns:=negative_patterns);
+		// Assert
+	EXPECT_EQ_STRING('A_*:b', positive_patterns);
+	EXPECT_EQ_STRING('c_d-e', negative_patterns);
+		// Act
+	JiecTest_splitFilter(filter_text:='-x', positive_patterns:=positive_patterns, negative_patterns:=negative_patterns);
+		// Assert
+	EXPECT_EQ_STRING('*', positive_patterns);
+	EXPECT_EQ_STRING('x', negative_patterns);
+		// Act
+	JiecTest_splitFilter(filter_text:='y', positive_patterns:=positive_patterns, negative_patterns:=negative_patterns);
+		// Assert
+	EXPECT_EQ_STRING('y', positive_patterns);
+	EXPECT_EQ_STRING('', negative_patterns);
 END_TEST_S

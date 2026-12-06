@@ -1,0 +1,12 @@
+Note: JiecUnit filter = Suite.*:plain_?:Fx.*-Suite.excluded
+[========] Running 3 tests.
+[ RUN    ] plain_a
+[     OK ] plain_a (n/a)
+[ RUN    ] Suite.selected
+[     OK ] Suite.selected (n/a)
+[ RUN    ] Fx.selected
+Fx_TearDown
+[     OK ] Fx.selected (n/a)
+[========] 3 tests ran. (n/a)
+[ PASSED ] 3 tests.
+[exit code: 0]

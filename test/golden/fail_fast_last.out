@@ -1,0 +1,15 @@
+[========] Running 3 tests.
+[ RUN    ] passes
+[     OK ] passes (n/a)
+[ RUN    ] also_passes
+[     OK ] also_passes (n/a)
+[ RUN    ] fails_last
+test/golden/fail_fast_last.iec:15: Failure
+Failed
+the last test fails
+[ FAILED ] fails_last (n/a)
+[========] 3 tests ran. (n/a)
+[ PASSED ] 2 tests.
+[ FAILED ] 1 tests, listed below.
+[ FAILED ] fails_last
+[exit code: 1]

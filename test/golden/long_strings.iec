@@ -1,0 +1,51 @@
+// golden-args: -D STRING_MAX_SIZE=255 -D TESTNAME_MAX_SIZE=32 -D FILENAME_MAX_SIZE=40 -D EXPRESSION_MAX_SIZE=24 -D JIECUNIT_TRACE_TEXT_MAX_SIZE=16 -D JIECUNIT_FILTER_MAX_SIZE=32 -D CONSOLE_MAX_COLS=48
+// Strings longer than the sizes they are stored to are cut, and the run goes
+// on (jier of Jiecc 9.10.0 stops on a string that does not fit its variable).
+{#include <jiecunit.iec>}
+
+// A string of count copies of one character.
+function repeat_char: string[STRING_MAX_SIZE]
+	var_input
+		char_text: string[2];
+		count: dint;
+	end
+	var_temp
+		index: dint;
+		result_text: string[STRING_MAX_SIZE];
+	end
+	result_text := '';
+	for index := 1 to count do
+		result_text := concat(result_text, char_text);
+	end_for;
+	repeat_char := result_text;
+end
+
+TEST_S(test_long_trace)
+	var
+		text_36: string[STRING_MAX_SIZE];
+	end
+	// Longer than EXPRESSION_MAX_SIZE (24) and JIECUNIT_TRACE_TEXT_MAX_SIZE
+	// (16): the trace shows the first 15 characters.
+	text_36 := 'abcdefghijklmnopqrstuvwxyz0123456789';
+	SCOPED_TRACE(text_36, EXPECT_TRUE(false));
+END_TEST_S
+
+TEST_S(test_long_values)
+	var
+		value_a: string[STRING_MAX_SIZE];
+		value_b: string[STRING_MAX_SIZE];
+	end
+	// A message line built from these values is longer than STRING_MAX_SIZE
+	// (255) and CONSOLE_MAX_COLS (48).
+	value_a := repeat_char('a', 250);
+	value_b := repeat_char('b', 250);
+	EXPECT_EQ_STRING(value_a, value_b);
+	EXPECT_TRUE_MSG(false, jiec_concat(value_a, value_b));
+END_TEST_S
+
+DEFINE_CONFIGURATION(
+	_JIEC_TESTNAMES_LIST_(
+		test_long_trace,
+		test_long_values
+	)
+)

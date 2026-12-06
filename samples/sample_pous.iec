@@ -41,6 +41,7 @@ end
 
 (*{doc Incrementally compute the mean value.
 A function block that updates the cumulative mean value and sample count each time a value is input.
+With reset, it discards the samples so far and starts again from the value.
 
 Example usage:
 var
@@ -51,13 +52,17 @@ end
 rm_instance(value:=2.0, mean_value=>mv, sample_size=>ss); // mv=2.0, ss=1
 rm_instance(value:=4.0, mean_value=>mv, sample_size=>ss); // mv=3.0, ss=2
 rm_instance(value:=9.0, mean_value=>mv, sample_size=>ss); // mv=5.0, ss=3
+rm_instance(value:=1.0, reset:=true, mean_value=>mv, sample_size=>ss); // mv=1.0, ss=1
+rm_instance(value:=3.0, reset:=false, mean_value=>mv, sample_size=>ss); // mv=2.0, ss=2
 
 @input value The new sample value.
+@input reset Whether to discard the samples so far, so that the value is the first sample. An input of a function block keeps its value until it is assigned again: pass reset:=false in the next call.
 @output mean_value The mean value up to now.
 @output sample_size The sample count up to now.}*)
 function_block RunningMean
 	var_input
 		value: lreal;
+		reset: bool;
 	end
 	var_output
 		mean_value: lreal;
@@ -66,6 +71,10 @@ function_block RunningMean
 	var
 		sum_value: lreal := 0.0;
 	end
+	if reset then
+		sum_value := 0.0;
+		sample_size := 0;
+	end_if;
 	sum_value := sum_value + value;
 	sample_size := sample_size + 1;
 	mean_value := sum_value / sample_size;

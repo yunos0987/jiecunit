@@ -1,0 +1,22 @@
+[========] Running 5 tests.
+[ RUN    ] passes
+[     OK ] passes (n/a)
+[ RUN    ] fails
+test/golden/fail_fast.iec:36: Failure (cycle 1)
+Expected equality of these values:
+  1
+  2
+[ FAILED ] fails (n/a)
+Note: JIECUNIT_FAIL_FAST: the remaining 3 tests are skipped.
+[ RUN    ] Fx.skipped
+[ SKIPPED] Fx.skipped (n/a)
+[ RUN    ] Suite.skipped
+[ SKIPPED] Suite.skipped (n/a)
+[ RUN    ] also_skipped
+[ SKIPPED] also_skipped (n/a)
+[========] 5 tests ran. (n/a)
+[ PASSED ] 1 tests.
+[ SKIPPED] 3 tests.
+[ FAILED ] 1 tests, listed below.
+[ FAILED ] fails
+[exit code: 1]

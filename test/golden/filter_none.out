@@ -1,0 +1,3 @@
+Note: JiecUnit filter = no_such_test*
+Fatal error: the filter 'no_such_test*' matches none of the 2 tests.
+[exit code: 1]

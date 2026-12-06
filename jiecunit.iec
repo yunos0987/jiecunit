@@ -975,6 +975,14 @@
 {#define EXPECT_STR_CONTAINS(haystack, needle, ...)    _VALIDATE_STR_CONTAINS_MSG(false, haystack, needle, _JIECUNIT_OPTMSG_N(__VA_ARGC__, 2, 3, __VA_ARGS__), _JIECUNIT_TEXT(@haystack), _JIECUNIT_TEXT(@needle))}
 {#define ASSERT_STR_CONTAINS(haystack, needle, ...)    _VALIDATE_STR_CONTAINS_MSG(true, haystack, needle, _JIECUNIT_OPTMSG_N(__VA_ARGC__, 2, 3, __VA_ARGS__), _JIECUNIT_TEXT(@haystack), _JIECUNIT_TEXT(@needle))}
 
+// Equality of values of any type that = compares: EXPECT_EQ(expected, actual)
+// checks (expected) = (actual), for the types without a typed assertion (an
+// enumeration, ...). A failure shows the source texts but not the values (ST
+// has no conversion of any type to a string): use EXPECT_EQ_<T> for the types
+// it supports, which also shows the values.
+{#define EXPECT_EQ(expected, actual, ...)               _VALIDATE_EQ_ANY_MSG(false, expected, actual, _JIECUNIT_OPTMSG_N(__VA_ARGC__, 2, 3, __VA_ARGS__), _JIECUNIT_TEXT(@expected), _JIECUNIT_TEXT(@actual))}
+{#define ASSERT_EQ(expected, actual, ...)               _VALIDATE_EQ_ANY_MSG(true, expected, actual, _JIECUNIT_OPTMSG_N(__VA_ARGC__, 2, 3, __VA_ARGS__), _JIECUNIT_TEXT(@expected), _JIECUNIT_TEXT(@actual))}
+
 
 
 // The number of TEST_S/TEST_M definitions is counted with the named counter
@@ -1034,6 +1042,10 @@
 		return;
 	end_if;
 	JiecTest_enterTest(self:=_JIECTEST_, single_cycle:=single_, file:=__FILE__, line:=__LINE__, display_name:=display_name_);
+	// (The test ends in JiecTest_enterTest when it is skipped by JIECUNIT_FAIL_FAST.)
+	if not JiecTest_isActive(_JIECTEST_) then
+		return;
+	end_if;
 }
 
 // The header of a test program with a fixture (internal). The program has the
@@ -1076,6 +1088,11 @@
 			JiecTest_deactivate(_JIECTEST_);
 			return;
 		end_if;
+	end_if;
+	// (The test ends in JiecTest_enterTest when it is skipped by
+	// JIECUNIT_FAIL_FAST: no SetUp, no body and no TearDown.)
+	if not JiecTest_isActive(_JIECTEST_) then
+		return;
 	end_if;
 }
 
@@ -1133,8 +1150,10 @@ end}
 // SCOPED_TRACE of Google Test. ST has no scopes that end by themselves, so
 // the statement is an argument. It must not return from the POU (an ASSERT_*
 // written directly in it): the trace would stay until the end of the cycle.
+// On jier, the text is cut to EXPRESSION_MAX_SIZE characters before it is
+// passed (jier stops on a longer one), and so it is evaluated twice.
 {#define SCOPED_TRACE(text_, statement_)
-	JiecTest_pushTrace(self:=_JIECTEST_, trace_text:=text_, file:=__FILE__, line:=__LINE__);
+	JiecTest_pushTrace(self:=_JIECTEST_, trace_text:=_jiec_fit(text_, EXPRESSION_MAX_SIZE), file:=__FILE__, line:=__LINE__);
 	statement_;
 	JiecTest_popTrace(_JIECTEST_)}
 

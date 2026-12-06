@@ -147,3 +147,45 @@ TEST_S(test_time_to_literal)
 	SKIP_TEST('sys/sys_conv.iec does not define time_to_literal, jiec_time_quotient and jiec_time_remainder for MITSUBISHI.');
 {#endif}
 END_TEST_S
+
+// note: the minimum TIME here is the one of a signed 64-bit count of nanoseconds (OMRON and jier).
+TEST_S(test_time_to_literal_min)
+{#if defined(_OMRON) || defined(_JIER)}
+	var
+		tiny: time;
+		minimum: time;
+	end
+	// Fact: time_to_literal writes the minimum TIME (-2^63 ns), whose negation is above the range of TIME.
+	// (The minimum is made by subtractions, as the negative values above.)
+		// Arrange
+	tiny := time#0.000001ms;
+	minimum := jiec_sub_time(jiec_sub_time(time#0s, time#106751d23h47m16s854.775807ms), tiny);
+		// Act/Assert
+	EXPECT_EQ_STRING('T#-106751d23h47m16s854.775808ms', time_to_literal(minimum));
+
+	// Fact: a negative duration of a day or more keeps all its days.
+		// Arrange/Act/Assert
+	EXPECT_EQ_STRING('T#-1d', time_to_literal(jiec_sub_time(time#0s, time#1d)));
+	EXPECT_EQ_STRING('T#-1d0.000001ms', time_to_literal(jiec_sub_time(jiec_sub_time(time#0s, time#1d), tiny)));
+	EXPECT_EQ_STRING('T#-2d3h', time_to_literal(jiec_sub_time(time#0s, time#2d3h)));
+	EXPECT_EQ_STRING('T#-23h59m59s999.999999ms', time_to_literal(jiec_add_time(jiec_sub_time(time#0s, time#1d), tiny)));
+{#else}
+	SKIP_TEST('The minimum TIME of a signed 64-bit count of nanoseconds is checked with OMRON and jier only.');
+{#endif}
+END_TEST_S
+
+TEST_S(test_jiec_time_remainder_ns)
+{#if not (_MITSUBISHI)}
+	var
+		tiny: time;
+	end
+	// Fact: jiec_time_remainder takes a day apart in nanoseconds in a few steps (more units than a DINT can count).
+		// Arrange
+	tiny := time#0.000001ms;
+		// Act/Assert
+	EXPECT_TRUE(time#0s = jiec_time_remainder(time#1d, tiny));
+	EXPECT_TRUE(tiny = jiec_time_remainder(jiec_sub_time(time#1d, tiny), time#0.000002ms));
+{#else}
+	SKIP_TEST('sys/sys_conv.iec does not define jiec_time_remainder for MITSUBISHI.');
+{#endif}
+END_TEST_S
