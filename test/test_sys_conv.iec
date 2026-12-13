@@ -32,7 +32,8 @@ TEST_S(test_lreal_to_string)
 	// The largest finite LREAL, (2 - 2^-52) * 2^1023.
 	largest := (2.0 - JiecTest_pow2(-52)) * JiecTest_pow2(1023);
 	// Fact: jier writes the shortest digits that give the value back (as
-	// Python repr does), in exponent form from 1e16 and below 1e-4.
+	// Python repr does), in exponent form from 1e16 and below 1e-4. Later than
+	// Jiecc 9.10.0 (released: 9.12.0), the exponent form has a decimal point.
 	EXPECT_EQ_STRING('0.0', lreal_to_string(0.0));
 	EXPECT_EQ_STRING('-0.0', lreal_to_string(-0.0));
 	EXPECT_EQ_STRING('1.0', lreal_to_string(1.0));
@@ -42,10 +43,16 @@ TEST_S(test_lreal_to_string)
 	EXPECT_EQ_STRING('1000.0', lreal_to_string(1000.0));
 	EXPECT_EQ_STRING('-2147483649.0', lreal_to_string(-2147483649.0));
 	EXPECT_EQ_STRING('1000000000000000.0', lreal_to_string(1.0e15));
-	EXPECT_EQ_STRING('1e+16', lreal_to_string(1.0e16));
 	EXPECT_EQ_STRING('0.0001', lreal_to_string(1.0e-4));
+{#if _JIECC_FULL_VER > 91000}
+	EXPECT_EQ_STRING('1.0e+16', lreal_to_string(1.0e16));
+	EXPECT_EQ_STRING('1.0e-05', lreal_to_string(1.0e-5));
+	EXPECT_EQ_STRING('1.0e+101', lreal_to_string(1.0e+101));
+{#else}
+	EXPECT_EQ_STRING('1e+16', lreal_to_string(1.0e16));
 	EXPECT_EQ_STRING('1e-05', lreal_to_string(1.0e-5));
 	EXPECT_EQ_STRING('1e+101', lreal_to_string(1.0e+101));
+{#endif}
 	EXPECT_EQ_STRING('0.30000000000000004', lreal_to_string(tenth + fifth));
 	// Fact: infinities and NaN are written as inf, -inf and nan.
 	EXPECT_EQ_STRING('inf', lreal_to_string(inf_value));
@@ -53,8 +60,9 @@ TEST_S(test_lreal_to_string)
 	EXPECT_EQ_STRING('nan', lreal_to_string(nan_value));
 	// Fact: string_to_lreal reads back the value lreal_to_string wrote, even
 	// one that needs 17 digits or is the largest LREAL. (jier reads only the
-	// form of an ST real literal, with a decimal point: it gives 0.0 for the
-	// 1e+16 that lreal_to_string writes, so such values are not used here.)
+	// form of an ST real literal, with a decimal point: up to Jiecc 9.10.0 it
+	// gives 0.0 for the 1e+16 that lreal_to_string writes, so such values are
+	// not used here.)
 	EXPECT_EQ_DOUBLE(0.0, string_to_lreal(lreal_to_string(0.0)));
 	EXPECT_EQ_DOUBLE(-0.0, string_to_lreal(lreal_to_string(-0.0)));
 	EXPECT_EQ_DOUBLE(1.0, string_to_lreal(lreal_to_string(1.0)));
