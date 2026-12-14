@@ -47,7 +47,7 @@ pragma, so the doc text in the macro bodies does not name the datatype.
 	M(BOOL, bool, bool_to_string)
 	M(BIT32, dword, dword_to_string)
 	_JIECTEST_UNLESS_KEYENCE_MITSUBISHI_(M(BIT64, lword, lword_to_string))
-	_JIECTEST_UNLESS_KEYENCE_MITSUBISHI_(M(TIME, time, time_to_literal))
+	_JIECTEST_UNLESS_MITSUBISHI_(M(TIME, time, time_to_literal))
 	_JIECTEST_UNLESS_KEYENCE_MITSUBISHI_(M(DATE, date, date_to_string))
 	_JIECTEST_UNLESS_KEYENCE_MITSUBISHI_(M(TOD, time_of_day, tod_to_string))
 	_JIECTEST_UNLESS_KEYENCE_MITSUBISHI_(M(DT, date_and_time, dt_to_string))

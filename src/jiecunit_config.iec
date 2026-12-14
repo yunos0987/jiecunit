@@ -16,8 +16,8 @@
 
 // The values below can be overridden with -D NAME=VALUE.
 
-// The maximum number of tests. The generated helper macros of
-// _JIEC_TESTNAMES_LIST_ (src/jiecunit_macros.iec) support up to 512.
+// The maximum number of tests, up to 512 (src/jiecunit_macros.iec). A list
+// takes fewer names than MAX_TESTS, at most 511 (see jiecunit.iec).
 {#ifndef MAX_TESTS}
 {#define MAX_TESTS 512}
 {#endif}

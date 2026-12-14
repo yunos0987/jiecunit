@@ -68,9 +68,6 @@
 	_DEFINE_SYS_IN_POU_();
 }
 
-{#define inc(v) v := (v) + 1}
-{#define dec(v) v := (v) - 1}
-
 {#define reset_console() Console_initialize(_CONSOLE_)}
 {#define puts(line) Console_puts(_CONSOLE_, line)}
 {#define print(text) Console_print(_CONSOLE_, text)}

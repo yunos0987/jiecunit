@@ -1006,9 +1006,12 @@
 	{#define _JIECUNIT_CHECK_TEST_COUNT(n)}
 {#endif}
 
+// The list must have fewer names than MAX_TESTS: the initial value of
+// _JIECTESTNAMES_ fills the rest with (MAX_TESTS - n)(''), and a
+// repetition of 0 is accepted by jier but most likely not by the PLC tools.
 {#define _JIEC_TESTNAMES_LIST_(...)
 	_JIECUNIT_CHECK_TEST_COUNT(__VA_ARGC__)
-	__assert(__VA_ARGC__ <= MAX_TESTS, 'JiecUnit: _JIEC_TESTNAMES_LIST_ has more names than MAX_TESTS. Define a larger MAX_TESTS (-D MAX_TESTS=n).')
+	__assert(__VA_ARGC__ < MAX_TESTS, 'JiecUnit: _JIEC_TESTNAMES_LIST_ must have fewer names than MAX_TESTS. Define a larger MAX_TESTS (-D MAX_TESTS=n).')
 	var_global
 		_JIECTESTNAMES_: array[MAX_TESTS] of string[TESTNAME_MAX_SIZE] := [_STRINGIFY_(__VA_ARGS__), (MAX_TESTS - __VA_ARGC__)('')];
 		_JIECTEST_: JiecTest_t;

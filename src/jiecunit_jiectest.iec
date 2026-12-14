@@ -195,7 +195,7 @@ function JiecTest_register: dint
 	end_if;
 
 	self.testnames[self.num_of_tests] := test_name;
-	inc(self.num_of_tests);
+	self.num_of_tests := self.num_of_tests + 1;
 	JiecTest_register := self.num_of_tests;
 end
 
@@ -309,17 +309,17 @@ function JiecTest_endFailure
 	end_if;
 	if self.tmp_capturing then
 		if die then
-			inc(self.tmp_captured_fatal);
+			self.tmp_captured_fatal := self.tmp_captured_fatal + 1;
 		else
-			inc(self.tmp_captured_nonfatal);
+			self.tmp_captured_nonfatal := self.tmp_captured_nonfatal + 1;
 		end_if;
 		return;
 	end_if;
-	inc(self.num_of_failures);
+	self.num_of_failures := self.num_of_failures + 1;
 	if die then
-		inc(self.tmp_fatal_failures);
+		self.tmp_fatal_failures := self.tmp_fatal_failures + 1;
 	else
-		inc(self.tmp_nonfatal_failures);
+		self.tmp_nonfatal_failures := self.tmp_nonfatal_failures + 1;
 	end_if;
 end
 
@@ -549,7 +549,7 @@ function JiecTest_enterTest: bool
 		(*{doc The name shown in the results (suite.name); empty for the program name.}*)
 		display_name: string[TESTNAME_MAX_SIZE] := '';
 	end
-	inc(self.tmp_exec_count);
+	self.tmp_exec_count := self.tmp_exec_count + 1;
 	JiecTest_enterTest := (self.tmp_cycle = 0) and (self.tmp_exec_count = 1);
 	if not JiecTest_enterTest then
 		return;
@@ -699,7 +699,7 @@ function JiecTest_pushTrace: bool
 		JiecTest_print(self, jiec_concat('SCOPED_TRACE is nested deeper than ', dint_to_string(JIECUNIT_MAX_TRACE_DEPTH), ' (JIECUNIT_MAX_TRACE_DEPTH); the inner texts are not shown.'));
 		JiecTest_endFailure(self:=self, message:='', die:=false);
 	end_if;
-	inc(self.tmp_trace_depth);
+	self.tmp_trace_depth := self.tmp_trace_depth + 1;
 end
 
 (*{doc Finish a SCOPED_TRACE statement.
@@ -710,7 +710,7 @@ function JiecTest_popTrace: bool
 	var_in_out self: JiecTest_t; end
 	JiecTest_popTrace := true;
 	if self.tmp_trace_depth > 0 then
-		dec(self.tmp_trace_depth);
+		self.tmp_trace_depth := self.tmp_trace_depth - 1;
 	end_if;
 end
 
@@ -816,7 +816,7 @@ function JiecTest_beginNoFatalFailure: bool
 		JiecTest_print(self, jiec_concat('ASSERT_NO_FATAL_FAILURE / EXPECT_NO_FATAL_FAILURE are nested deeper than ', dint_to_string(JIECUNIT_MAX_NO_FATAL_FAILURE_DEPTH), ' (JIECUNIT_MAX_NO_FATAL_FAILURE_DEPTH); the inner ones are not checked.'));
 		JiecTest_endFailure(self:=self, message:='', die:=false);
 	end_if;
-	inc(self.tmp_fatal_mark_depth);
+	self.tmp_fatal_mark_depth := self.tmp_fatal_mark_depth + 1;
 end
 
 (*{doc Finish an ASSERT_NO_FATAL_FAILURE / EXPECT_NO_FATAL_FAILURE statement.
@@ -847,7 +847,7 @@ function JiecTest_endNoFatalFailure: bool
 	if self.tmp_fatal_mark_depth <= 0 then
 		return;
 	end_if;
-	dec(self.tmp_fatal_mark_depth);
+	self.tmp_fatal_mark_depth := self.tmp_fatal_mark_depth - 1;
 	if self.tmp_fatal_mark_depth >= JIECUNIT_MAX_NO_FATAL_FAILURE_DEPTH then
 		return;
 	end_if;
@@ -886,7 +886,7 @@ function JiecTest_beginCapture: bool
 	end
 	JiecTest_beginCapture := not self.tmp_capturing;
 	if not JiecTest_beginCapture then
-		inc(self.tmp_capture_rejected);
+		self.tmp_capture_rejected := self.tmp_capture_rejected + 1;
 		return;
 	end_if;
 	self.tmp_capture_substr := substr;
@@ -934,7 +934,7 @@ function JiecTest_endCapture: bool
 		// The end of a nested capture that JiecTest_beginCapture rejected.
 		// Report it outside the capture of the outer statement, so that it
 		// is always printed and counted.
-		dec(self.tmp_capture_rejected);
+		self.tmp_capture_rejected := self.tmp_capture_rejected - 1;
 		JiecTest_endCapture := false;
 		self.tmp_capturing := false;
 		JiecTest_beginFailure(self:=self, file:=file, line:=line);

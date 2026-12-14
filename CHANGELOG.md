@@ -9,6 +9,12 @@
 - 1 文字の入力と変数の名前を改名しました。CONTRIBUTING.md の命名規則（キーエンス・三菱の環境の制約で、アルファベット 1 文字の名前を使わない）に合わせるためです。KV Studio で 1 文字の名前が実際に拒まれるかは確かめていません。名前付きの引数（`s:=`・`a:=` など）で呼んでいる場合は、新しい名前に書き換えてください。位置で渡す呼び出しは変わりません（JiecUnit の中の呼び出しは、`JiecTest_almostEquals` のほかは位置で渡しています）。
   - `sys/sys.iec` の `jiec_quote` の入力 `s` を `source_text` に、`jiec_wildcard_match` の入力 `s` を `text_str` にしました。JiecLib の `src/sys.iec` と同じ名前です。
   - `src/jiectest_validate_ulp.iec` の `JiecTest_almostEquals` の入力 `a`・`b` を `first_value`・`second_value` に、`JiecTest_pow2` の入力 `n` を `exponent` にしました。両方の関数の内部の変数（`x`・`y`・`m`・`i`・`k`）も改名しました。
+- `sys/sys.iec` のマクロ `inc(v)`・`dec(v)` を削除しました。利用者の変数や POU の名前と重なりうるためです。JiecUnit の中では `v := v + 1` / `v := v - 1` と書きます。テストで使っている場合は、同じように書き換えてください。
+- `_JIEC_TESTNAMES_LIST_` に書けるテストの数を、`MAX_TESTS` - 1 個（`MAX_TESTS` の上限 512 では 511 個）までにしました。`MAX_TESTS` と同じ数を書くと、前処理のエラーになります（`JiecUnit: _JIEC_TESTNAMES_LIST_ must have fewer names than MAX_TESTS.`）。同じ数だと、`_JIECTESTNAMES_` の初期値の残りを埋める `(MAX_TESTS - n)('')` の繰り返しが 0 になり（XML では `repetitionValue="0"`）、jier は受け付けますが、PLC メーカーのツールは受け付けないと考えられるためです（確かめてはいません）。配列の大きさと変数の名前は変わりません。ゴールデンのケース `test/golden/max_tests_equal.iec` を足しました。
+
+### 新機能 / New features
+
+- KEYENCE でも `EXPECT_EQ_TIME`・`EXPECT_NE_TIME`・`EXPECT_EQ_ARRAY_TIME` と、それぞれの `ASSERT_*` を使えるようにしました。これまでは、TIME の `LT`/`LE`/`GE`/`GT` は使えるのに、`EQ`/`NE` だけ前処理のエラーにしていました。MITSUBISHI では、これまでどおり使えません（`time_to_literal` が無いため）。KV Studio での確認はしていません（jiecc の変換で確認）。
 
 ### 動作の変更 / Behavior changes
 
@@ -20,12 +26,17 @@
 - `JiecTest_activate`・`JiecTest_deactivate`・`JiecTest_requestTearDown`・`JiecTest_endTearDown`・`JiecTest_setMaxCycles`・`JiecTest_abort`・`JiecTest_beginNoFatalFailure`（`src/jiecunit_jiectest.iec`）が、doc（`Always returns true.`）に反して false を返していました。true を返します。JiecUnit の中では戻り値を使っていないので、テストの動作は変わりません。
 - 戻り値の型が無い 10 個の関数（`JiecTest_beginTest`・`JiecTest_print`・`JiecTest_printNearFailure` など）の doc から、`@return Always returns true.` を消しました。
 - CODESYS 向けの XML で、doc の英語の time が `ltime` になっていました（`sys/sys_conv.iec` が CODESYS で `time` を `ltime` に定義するため。「given at compile ltime」など 7 か所。`samples/sample_pous.iec` を含む）。言い換えました。
+- `jiec_time_quotient`（`sys/sys_conv.iec`）は、`unit` が 0 のとき最大値（2147483647）を返し、負のとき TIME の範囲を超える計算をしていました。`unit` が 0 以下なら 0 を返します（`jiec_time_remainder` は、そのとき `value` をそのまま返します）。
 - `scripts/jiecunit_to_junit.py` は、`-o` なしで標準出力に書くとき、日本語版 Windows では cp932 で書いていました。XML 宣言の UTF-8 と食い違い、cp932 にない文字（`µ` など）があると UnicodeEncodeError で止まっていました。標準出力にも UTF-8・LF で書きます。`-o` のファイルに書けないときは、トレースバックではなく終了コード 2 にします。
 
 ### その他 / Other
 
 - `scripts/check_golden.py` の自己テスト（`run_tests.py` のゴールデンの段で実行）は、マシンに負荷があると上限の 8 秒を超えて失敗することがありました。後片付けの時間を測定から外し、上限をタイムアウトの処理の最大時間に合わせました（タイムアウトが効かない場合の 60 秒とは区別できます）。
 - CI の改行の検査は、AGENTS.md のとおり `.bat` の CRLF を許します（今は `.bat` はありません）。
+- `scripts/run_tests.py`・`scripts/check_macro_expansion.py` は、jiecc がタイムアウトしたとき、jiecc だけを止めていました。jiecc が起動した jiecc・jiepp が出力のパイプを握ったままだと、出力を読み終えるまで（実行が終わるまで）戻りませんでした（`subprocess.run(timeout=5)` で 12.6 秒）。プロセスの木ごと止めます（`scripts/check_golden.py` の仕組みを `scripts/jiecc_common.py` の `popen`・`kill_tree`・`communicate`・`run` に移して共有しました）。`check_macro_expansion.py` に `--timeout`（既定 300 秒。jiecc の呼び出しごと）を足し、`run_tests.py` は自分の `--timeout` を渡します。`run_tests.py` が走らせる自己テストにもタイムアウト（120 秒）を付けました。プロセスの木ごと止まる確認は、`jiecc_common.py --self-test` に移しました。
+- テストを足し、直しました。`test_jiectest_validate_lt/le/ge/gt.iec` のマクロのテストに全型の `EXPECT_*`・`ASSERT_*`、`jiec_time_quotient` の `unit` が 0・負のとき、KEYENCE の `EQ`/`NE` の TIME。`NEAR`・`NEAR_REL` の境界のテストは、浮動小数の誤差に頼らない値（2 進で正確に表せる値）にしました。テストに CONTRIBUTING.md の Fact・Arrange/Act/Assert のコメントを足し、1 文字の変数名を改名しました（ゴールデン 4 件の期待値は、式のテキストの名前だけが変わります）。何も確かめていない `EXPECT_EQ_BOOL(1=2, 3=4)` を消しました。
+- CONTRIBUTING.md・AGENTS.md に、開発中の `develop` のバージョンを基本的に奇数の minor にする運用（`chore: start X.Y.0 development`）を書きました。
+- CODESYS で `bool_to_string` が `'TRUE'`/`'FALSE'` を返す（ほかのターゲットは小文字）のは、メーカーの実装に合わせているためです。その理由を `sys/sys_conv.iec` に書きました。
 - `test/test_sys_conv.iec` の `test_lreal_to_string` の指数表記の期待値を、Jiecc 9.10.0 より新しい版では `1.0e+16`・`1.0e-05`・`1.0e+101` にしました。Jiecc 9.12.0 の jier の `lreal_to_string` は、指数表記にも小数点を付けるためです。9.10.0 以前の期待値（`1e+16` など）は変わりません。
 
 ## 8.4.0 (2026-12-06)

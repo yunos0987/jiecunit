@@ -404,7 +404,7 @@ Note: JIECUNIT_FAIL_FAST: the remaining 3 tests are skipped.
 
 | 名前 | 既定値 | 内容 |
 |---|---|---|
-| `MAX_TESTS` | 512（上限 512） | テストの数の上限 |
+| `MAX_TESTS` | 512（上限 512） | テストの数の上限。`_JIEC_TESTNAMES_LIST_` に書けるテストは `MAX_TESTS` - 1 個（最大 511 個）まで |
 | `TESTNAME_MAX_SIZE` / `FILENAME_MAX_SIZE` | 128 | テスト名／ファイル名の長さ |
 | `EXPRESSION_MAX_SIZE` | `STRING_MAX_SIZE` | 失敗に出す式のテキストの長さ（アサーションに書ける式の長さの上限） |
 | `JIECUNIT_TRACE_TEXT_MAX_SIZE` | 128 | `SCOPED_TRACE` の `text` を保持する長さ |
@@ -422,7 +422,7 @@ Note: JIECUNIT_FAIL_FAST: the remaining 3 tests are skipped.
 | `JIECUNIT_BRIEF` | （未定義） | 定義すると、成功したテストの行を出さない |
 | `JIECUNIT_FAIL_FAST` | （未定義） | 定義すると、最初の失敗の後のテストを実行せずにスキップにする |
 
-小さい PLC では、`MAX_TESTS` と `CONSOLE_MAX_ROWS` を小さくするとメモリを減らせます。`MAX_TESTS` を一覧のテストの数より小さくすると、前処理のエラーになります。
+小さい PLC では、`MAX_TESTS` と `CONSOLE_MAX_ROWS` を小さくするとメモリを減らせます。`MAX_TESTS` は一覧のテストの数より大きくしてください。一覧のテストの数以下だと、前処理のエラーになります（同じ数だと、初期値で残りを埋める `(MAX_TESTS - n)('')` の繰り返しが 0 になり、PLC メーカーのツールが受け付けないと考えられるためです）。
 
 ### JUnit XML
 
@@ -520,7 +520,7 @@ JiecUnitのサンプル単体テストを実行するには、以下の環境が
   * `jiecc --run`（jierインタプリタによる直接実行）や`scripts/run_tests.py`も、Jiecc 9.4.0以降を使用します。
   * JiecUnitは、Jiecc 9.4.0未満では`{#error}`でコンパイルを止めます。
   * Jiecc 9.10.0のjierで実行するには、JiecUnit 8.4.0以降が要ります。JiecUnit 8.2.0以前は、Jiecc 9.10.0のjierでは`bool_to_string`が`DUPLICATE_SYMBOL`になり、実行できません。
-  * Jiecc 9.10.0で、`scripts/run_tests.py`のすべての検査が通ることを確認しています（WindowsとLinux）。Jiecc 9.8.0（Windows）でも、すべての検査が通ります。Jiecc 9.6.0では、ゴールデン出力の比較（`test/golden`）の4件が一致しません。
+  * Jiecc 9.10.0で、`scripts/run_tests.py`のすべての検査が通ることを確認しています（WindowsとLinux）。Jiecc 9.8.0（Windows）と Jiecc 9.12.0（Windows）でも、すべての検査が通ります（Jiecc 9.12.0 では、JiecUnit 8.4.0 の `test/test.iec` の `test_lreal_to_string` は一致しません。jier の `lreal_to_string` の指数表記が変わったためで、ライブラリの動作は変わりません）。Jiecc 9.6.0では、ゴールデン出力の比較（`test/golden`）の4件が一致しません。
     * `config_expression_too_large`・`config_max_tests_too_large`・`fail_fast_brief`の3件: 期待値はJiecc 9.8.0以降の出力で、Jiecc 9.8.0のjiepp 1.6.0から、インクルードされたファイルの診断の前に`In file included from`の行が付き、ファイル名がインクルードパスを含む形になったためです。
     * `timer_cycle_time`: Jiecc 9.8.0で加わったjierの`--cycle-time`を使います。
   * Jiecc 9.4.0では、これに加えて、`test/test.iec`の実行とゴールデンの`failure_formats_more`が失敗します。Jiecc 9.4.0のjierは列挙型を実行できず、`EXPECT_EQ`で列挙型を比べるテストを含むためです。jierで列挙型を使うテストには、Jiecc 9.6.0以降が要ります。
@@ -762,14 +762,13 @@ $ jiecc -I.. -I..\sys ..\test\test.iec -o .\test.xml -t codesys
 
 ### ターゲットごとのアサーションの対応
 
-✓はjieccの変換とjierの実行で確認したもの、―は使えないもの（前処理のエラーか未定義のマクロになる）です。MITSUBISHIは変換だけを確認しており、動作は保証しません。7.0.0 より後に追加した機能（`*_FLOAT_EQ`/`*_DOUBLE_EQ`、配列、部分文字列、フィクスチャ、ヘルパー、結果の変数）は、OMRON の Sysmac Studio で、サンプル（`samples/sample.iec`。スイートとフィクスチャのテストを含む）の取り込み・ビルド・実行と、所要時間の表示を確認しました（2026-11-10）。JiecUnit 自身のテスト（`test/test.iec`。配列、部分文字列、`SCOPED_TRACE`、TIME の表示などを含む 56 テスト）も、Sysmac Studio でビルドして実行し、56 件中 55 件合格・1 件スキップになることを確認しました（2026-11-10。スキップは `lreal_to_string` の出力の形のテストで、出力の形が PLC メーカーごとに違うため jier でだけ確かめます。当時は jier でもスキップしていました）。KV Studio・CODESYS への取り込みとビルドは確認していません。
+✓はjieccの変換とjierの実行で確認したもの、―は使えないもの（前処理のエラーか未定義のマクロになる）です。MITSUBISHIは変換だけを確認しており、動作は保証しません。7.0.0 より後に追加した機能（`*_FLOAT_EQ`/`*_DOUBLE_EQ`、配列、部分文字列、フィクスチャ、ヘルパー、結果の変数）は、OMRON の Sysmac Studio で、サンプル（`samples/sample.iec`。スイートとフィクスチャのテストを含む）の取り込み・ビルド・実行と、所要時間の表示を確認しました（2026-11-10）。JiecUnit 自身のテスト（`test/test.iec`。配列、部分文字列、`SCOPED_TRACE`、TIME の表示などを含む。当時は 56 テスト。今は 64 テスト）も、Sysmac Studio でビルドして実行し、56 件中 55 件合格・1 件スキップになることを確認しました（2026-11-10。スキップは `lreal_to_string` の出力の形のテストで、出力の形が PLC メーカーごとに違うため jier でだけ確かめます。当時は jier でもスキップしていました）。KV Studio・CODESYS への取り込みとビルドは確認していません。
 
 | アサーション | OMRON | KEYENCE | CODESYS | MITSUBISHI | jier |
 |---|:-:|:-:|:-:|:-:|:-:|
 | `EQ`/`NE`/`LT`/`LE`/`GE`/`GT` の 32bit 以下の整数、`REAL`/`LREAL`、`STRING`。`EQ`/`NE` の 32bit 以下のビット列、`BOOL` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 同上の 64bit の型（`LINT`/`ULINT`/`INT64`/`UINT64`。`EQ`/`NE` は `LWORD`/`BIT64` も） | ✓ | ― | ✓ | ― | ✓ |
-| `EQ_TIME`/`NE_TIME` | ✓ | ― | ✓ | ― | ✓ |
-| `LT_TIME`/`LE_TIME`/`GE_TIME`/`GT_TIME` | ✓ | ✓ | ✓ | ― | ✓ |
+| `TIME`（`EQ`/`NE`/`LT`/`LE`/`GE`/`GT`） | ✓ | ✓ | ✓ | ― | ✓ |
 | `DATE`/`TOD`/`DT` | ✓ | ― | ✓ | ― | ✓ |
 | `NEAR`/`NEAR_REL`/`DOUBLE_EQ`/`FLOAT_EQ`、`EQ_ARRAY_<T>`（`<T>` の対応は上と同じ）、`STR_CONTAINS`、型を問わない `EQ`（`=` で比べられる型） | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 所要時間の表示 | ✓ | ✓ | `(n/a)` | `(n/a)` | `(n/a)` |
