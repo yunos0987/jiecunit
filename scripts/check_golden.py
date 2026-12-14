@@ -9,7 +9,8 @@ test/golden/<name>.out.
 
 Before the comparison the output is normalized so that it does not depend on
 the machine:
-  - the elapsed-time suffix such as "(123us)" or "(n/a)" becomes "(<time>)",
+  - an elapsed-time suffix such as "(123us)" becomes "(<time>)" (jier
+    prints "(n/a)", which is kept as it is),
   - the absolute repository path becomes "<root>",
   - backslashes inside paths that end with ".iec" become slashes.
 
@@ -113,7 +114,8 @@ def _kill_tree(proc):
 def _communicate(proc, timeout):
     # type: (subprocess.Popen, int) -> tuple
     """Return (output, exit code or None when timed out). Never waits longer
-    than timeout plus _DRAIN_TIMEOUT."""
+    than timeout plus twice _DRAIN_TIMEOUT (taskkill on Windows, then the
+    rest of the output)."""
     try:
         raw, _ = proc.communicate(timeout=timeout)
         return raw, proc.returncode
@@ -236,14 +238,18 @@ def self_test():
     open must end at the timeout (the child killed with it), not when the
     child ends."""
     timeout = 2
-    margin = 6  # a run without the kill of the tree waits 60s
+    # The bound of _communicate, plus room for a loaded machine (starting
+    # Python and taskkill can take seconds). A run without the kill of the
+    # tree waits 60s, so the check still tells the two apart.
+    margin = 2 * _DRAIN_TIMEOUT + 5
     start = time.time()
     proc = _popen([sys.executable, '-c', _GRANDCHILD_CODE])
     try:
         raw, code = _communicate(proc, timeout)
+        # Measured before the cleanup below, which is not part of a case.
+        elapsed = time.time() - start
     finally:
         _kill_tree(proc)
-    elapsed = time.time() - start
     if code is not None:
         print('FAIL: the case was not reported as timed out (exit code {}).'.format(code))
         return 1

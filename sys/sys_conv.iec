@@ -195,18 +195,18 @@ end
 	{#define _jiec_subsecond_to_nsec(...) (time_to_usec_dint(__VA_ARGS__) * 1000 + jiec_time_quotient(jiec_time_remainder(__VA_ARGS__, time#0.001ms), time#0.000001ms))}
 {#endif}
 
-(*{doc Convert a time value to text in the form of a duration literal of IEC 61131-3.
+(*{doc Convert a duration to text in the form of a duration literal of IEC 61131-3.
 The form is "T#[-][<d>d][<h>h][<m>m][<s>s][<ms>ms]", for example
 "T#1h30m5s250ms"; a part that is 0 is left out, and 0 is "T#0s". A fraction of
 a millisecond is written with a decimal point, down to nanoseconds
 ("T#250.123456ms"); the units us and ns are not used. Unlike a conversion
 through an integer of microseconds, long durations are not cut off.
-@input in The time value to convert.
+@input in The duration to convert.
 @return The text.}*)
 function time_to_literal: string[64]
 	_PROLOGUE_OF_FUNCTION_FOR_SYS_();
 	var_input
-		(*{doc The time value to convert.}*)
+		(*{doc The duration to convert.}*)
 		in: time;
 	end
 	var_temp

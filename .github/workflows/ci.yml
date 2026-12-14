@@ -16,7 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Tracked text files must be UTF-8 without BOM and use LF line endings.
+      # Tracked text files must be UTF-8 without BOM and use LF line endings
+      # (.bat files use CRLF, see AGENTS.md, so they are not checked for CR).
       # Binary files (images) are detected by a NUL byte and skipped.
       - name: Check encoding and line endings
         shell: python
@@ -33,7 +34,7 @@ jobs:
                   continue
               if data.startswith(b"\xef\xbb\xbf"):
                   bad.append(name + ": has a UTF-8 BOM")
-              if b"\r" in data:
+              if b"\r" in data and not name.lower().endswith(".bat"):
                   bad.append(name + ": contains CR (must be LF only)")
           for line in bad:
               print("error: " + line)

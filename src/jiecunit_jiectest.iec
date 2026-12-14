@@ -75,7 +75,7 @@ type
 		tmp_teardown_waits: dint;
 		(*{doc The total number of failed assertions of all tests.}*)
 		num_of_failures: dint;
-		(*{doc The filter that selects the tests of the next run (see JiecTest_splitFilter). JiecUnitMain sets it to the filter given at compile time in its first scan; a PLC tool can change it before setting g_jiecunit_rerun. JiecTest_initialize keeps it.}*)
+		(*{doc The filter that selects the tests of the next run (see JiecTest_splitFilter). JiecUnitMain sets it to the filter given when compiling in its first scan; a PLC tool can change it before setting g_jiecunit_rerun. JiecTest_initialize keeps it.}*)
 		test_filter: string[JIECUNIT_FILTER_MAX_SIZE];
 		(*{doc Whether the tests that have not started are skipped instead of run (set by JiecUnitMain after a failure when the tests stop at the first failure).}*)
 		skip_remaining: bool;
@@ -95,7 +95,7 @@ type
 		num_of_failed: dint;
 		(*{doc The number of tests that were skipped so far.}*)
 		num_of_skipped: dint;
-		(*{doc The elapsed time of the finished tests in microseconds (0 on targets without a clock).}*)
+		(*{doc The total duration of the finished tests in microseconds (0 on targets without a clock).}*)
 		elapsed_us: udint;
 		(*{doc True when the run has finished (state = 2) without a failure.}*)
 		all_passed: bool;
@@ -110,8 +110,7 @@ the single-cycle flag, the definition position, the fatal and non-fatal
 failure counts and marks, the capture state, the traces and the fixture state, sets the
 display name to the program name of the active test, and sets the maximum
 number of cycles to JIECUNIT_MAX_CYCLES_PER_TEST. Does not activate the test.
-@inout self The JiecTest_t structure.
-@return Always returns true.}*)
+@inout self The JiecTest_t structure.}*)
 function JiecTest_beginTest
 	_PROLOGUE_OF_FUNCTION_()
 	var_in_out self: JiecTest_t; end
@@ -148,8 +147,7 @@ end
 (*{doc Initialize the JiecTest_t structure.
 Sets all fields including test case count, test names, cycle counter,
 and failure count to their initial states, except the filter.
-@inout self The JiecTest_t structure to initialize.
-@return Always returns true.}*)
+@inout self The JiecTest_t structure to initialize.}*)
 function JiecTest_initialize
 	_PROLOGUE_OF_FUNCTION_()
 	var_in_out self: JiecTest_t; end
@@ -224,8 +222,7 @@ Every line that belongs to a failure goes through this function. While
 failures are captured (EXPECT_FATAL_FAILURE / EXPECT_NONFATAL_FAILURE), the
 line is not printed; it is only searched for the expected text.
 @inout self The JiecTest_t structure.
-@input line The line to print.
-@return Always returns true.}*)
+@input line The line to print.}*)
 function JiecTest_print
 	_PROLOGUE_OF_FUNCTION_()
 	_DECLARE_CONSOLE_IN_POU_()
@@ -248,8 +245,7 @@ Prints "<file>:<line>: Failure", followed by " (cycle N)" in a multi-cycle test.
 Without a file name it prints only "Failure".
 @inout self The JiecTest_t structure.
 @input file The source file name.
-@input line The line number.
-@return Always returns true.}*)
+@input line The line number.}*)
 function JiecTest_beginFailure
 	_PROLOGUE_OF_FUNCTION_()
 	var_in_out self: JiecTest_t; end
@@ -283,8 +279,7 @@ count and as a fatal (die) or non-fatal failure of the active test. While
 failures are captured, it is counted only as a captured failure.
 @inout self The JiecTest_t structure.
 @input message The failure message (optional).
-@input die Whether the failure aborts the test. Default: true
-@return Always returns true.}*)
+@input die Whether the failure aborts the test. Default: true}*)
 function JiecTest_endFailure
 	_PROLOGUE_OF_FUNCTION_()
 	var_in_out self: JiecTest_t; end
@@ -335,8 +330,7 @@ failure counter.
 @input message The failure message (optional).
 @input die Whether to abort the test on failure. Default: true
 @input file The file name where the failure occurred.
-@input line The line number where the failure occurred.
-@return Always returns true.}*)
+@input line The line number where the failure occurred.}*)
 function JiecTest_failure
 	_PROLOGUE_OF_FUNCTION_()
 	var_in_out self: JiecTest_t; end
@@ -360,8 +354,7 @@ the text is the same as the value (a literal), and only "  <value>" is printed
 when there is no text.
 @inout self The JiecTest_t structure.
 @input expr_text The source text of the expression.
-@input value The value of the expression as text.
-@return Always returns true.}*)
+@input value The value of the expression as text.}*)
 function JiecTest_printValue
 	_PROLOGUE_OF_FUNCTION_()
 	var_in_out self: JiecTest_t; end
@@ -389,8 +382,7 @@ A missing text is replaced with its value.
 @input lhs_text The source text of the left-hand side.
 @input rhs_text The source text of the right-hand side.
 @input lhs_value The value of the left-hand side as text.
-@input rhs_value The value of the right-hand side as text.
-@return Always returns true.}*)
+@input rhs_value The value of the right-hand side as text.}*)
 function JiecTest_printComparison
 	_PROLOGUE_OF_FUNCTION_()
 	var_in_out self: JiecTest_t; end
@@ -430,8 +422,7 @@ Google Test does.
 @inout self The JiecTest_t structure.
 @input reason The reason for skipping the test (optional).
 @input file The source file name (optional).
-@input line The line number.
-@return Always returns true.}*)
+@input line The line number.}*)
 function JiecTest_skip
 	_PROLOGUE_OF_FUNCTION_()
 	_DECLARE_CONSOLE_IN_POU_()
@@ -502,6 +493,7 @@ end
 function JiecTest_activate: bool
 	_PROLOGUE_OF_FUNCTION_()
 	var_in_out self: JiecTest_t; end
+	JiecTest_activate := true;
 	self.tmp_cycle := 0;
 	self.tmp_is_active := true;
 end
@@ -514,6 +506,7 @@ ended still shows the cycle in which it happened.
 function JiecTest_deactivate: bool
 	_PROLOGUE_OF_FUNCTION_()
 	var_in_out self: JiecTest_t; end
+	JiecTest_deactivate := true;
 	self.tmp_is_active := false;
 end
 
@@ -531,7 +524,7 @@ function JiecTest_nextCycle: bool
 end
 
 (*{doc Record that the active test program runs in the current cycle.
-Called by the header of every test every time the active test runs. In its
+Called by the header of every test in each cycle in which the active test runs. In its
 first run, it also records the kind, the position and the display name of
 the test, and prints the "[ RUN    ]" line (not in the brief output). If the
 remaining tests are skipped (skip_remaining, after the first failure), the first
@@ -597,6 +590,7 @@ TearDown, before it reports the result.
 function JiecTest_requestTearDown: bool
 	_PROLOGUE_OF_FUNCTION_()
 	var_in_out self: JiecTest_t; end
+	JiecTest_requestTearDown := true;
 	self.tmp_teardown_pending := true;
 	self.tmp_teardown_waits := 0;
 end
@@ -626,6 +620,7 @@ end
 function JiecTest_endTearDown: bool
 	_PROLOGUE_OF_FUNCTION_()
 	var_in_out self: JiecTest_t; end
+	JiecTest_endTearDown := true;
 	self.tmp_teardown_pending := false;
 end
 
@@ -642,6 +637,7 @@ function JiecTest_setMaxCycles: bool
 		(*{doc The maximum number of cycles. 0 or a negative value means no limit.}*)
 		max_cycles: dint;
 	end
+	JiecTest_setMaxCycles := true;
 	self.tmp_max_cycles := max_cycles;
 end
 
@@ -762,6 +758,7 @@ function JiecTest_abort: bool
 		(*{doc True when the failure happened in a helper.}*)
 		in_helper: bool;
 	end
+	JiecTest_abort := true;
 	if (not in_helper) and (not self.tmp_capturing) then
 		JiecTest_deactivate(self);
 	end_if;
@@ -803,6 +800,7 @@ function JiecTest_beginNoFatalFailure: bool
 		(*{doc The line number.}*)
 		line: dint;
 	end
+	JiecTest_beginNoFatalFailure := true;
 	if (self.tmp_fatal_mark_depth >= 0) and (self.tmp_fatal_mark_depth < JIECUNIT_MAX_NO_FATAL_FAILURE_DEPTH) then
 		// Inside EXPECT_FATAL_FAILURE, the fatal failures of the statement are
 		// captured, so count the captured ones; a capture inside the statement

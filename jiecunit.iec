@@ -65,10 +65,10 @@
 //   - Too few required arguments (e.g. EXPECT_EQ_INT(1)): the public macro's
 //     named required parameters make the preprocessor itself refuse the
 //     call, reporting `PP34: Argument count mismatch` at the call site
-//     before this dispatch layer ever runs. `jiecc -c` still exits 0 in
-//     this case and writes an XML file that contains no POUs at all, so the
-//     exit code alone does not reveal the failure; scripts/run_tests.py
-//     detects it by also scanning the output for `error:` lines.
+//     before this dispatch layer ever runs. jiecc then reports
+//     EXTERNAL_TOOL_ERROR (jiepp failed) and exits 1 without writing an XML
+//     file (Jiecc 8.0.0 and later). scripts/run_tests.py also scans the
+//     output for `error:` lines, independent of the exit code.
 //   - No arguments at all (e.g. EXPECT_FALSE()): expands with one empty
 //     argument (`actual:=,`), which `jiecc -c` rejects as `','; INVALID_SYNTAX`
 //     at the call site.

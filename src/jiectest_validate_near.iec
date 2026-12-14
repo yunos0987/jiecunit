@@ -14,8 +14,7 @@ A missing text is replaced with its value.
 @input bound The text of the bound that the difference exceeds.
 @input val1_text The source text of the first value.
 @input val2_text The source text of the second value.
-@input tolerance_text The source text of the allowed error.
-@return Always returns true.}*)
+@input tolerance_text The source text of the allowed error.}*)
 function JiecTest_printNearFailure
 	_PROLOGUE_OF_FUNCTION_()
 	var_in_out self: JiecTest_t; end

@@ -16,10 +16,16 @@
 
 ### 不具合の修正 / Bug fixes
 
-- `EXPECT_EQ_ARRAY_*`・`EXPECT_NEAR_ARRAY_*` と、それぞれの `ASSERT_*` は、失敗を報告するときに、配列の式のテキストに添字を付けた `<配列>[<添字>]` が `EXPRESSION_MAX_SIZE` より長いと、Jiecc 9.10.0 の jier の実行を止めていました（`-D EXPRESSION_MAX_SIZE=16` で 14 文字の配列の名前など）。`JiecTest_indexedText`（`src/jiectest_validate_str.iec`）は、そのテキストを `EXPRESSION_MAX_SIZE` - 1 文字に切って返します（OMRON の終端の分）。ゴールデンのケース `test/golden/long_strings.iec` に確認を足しました。
+- `EXPECT_EQ_ARRAY_*`・`EXPECT_NEAR_ARRAY` と、それぞれの `ASSERT_*` は、失敗を報告するときに、配列の式のテキストに添字を付けた `<配列>[<添字>]` が `EXPRESSION_MAX_SIZE` より長いと、Jiecc 9.10.0 の jier の実行を止めていました（`-D EXPRESSION_MAX_SIZE=16` で 14 文字の配列の名前など）。`JiecTest_indexedText`（`src/jiectest_validate_str.iec`）は、そのテキストを `EXPRESSION_MAX_SIZE` - 1 文字に切って返します（OMRON の終端の分）。ゴールデンのケース `test/golden/long_strings.iec` に確認を足しました。
+- `JiecTest_activate`・`JiecTest_deactivate`・`JiecTest_requestTearDown`・`JiecTest_endTearDown`・`JiecTest_setMaxCycles`・`JiecTest_abort`・`JiecTest_beginNoFatalFailure`（`src/jiecunit_jiectest.iec`）が、doc（`Always returns true.`）に反して false を返していました。true を返します。JiecUnit の中では戻り値を使っていないので、テストの動作は変わりません。
+- 戻り値の型が無い 10 個の関数（`JiecTest_beginTest`・`JiecTest_print`・`JiecTest_printNearFailure` など）の doc から、`@return Always returns true.` を消しました。
+- CODESYS 向けの XML で、doc の英語の time が `ltime` になっていました（`sys/sys_conv.iec` が CODESYS で `time` を `ltime` に定義するため。「given at compile ltime」など 7 か所。`samples/sample_pous.iec` を含む）。言い換えました。
+- `scripts/jiecunit_to_junit.py` は、`-o` なしで標準出力に書くとき、日本語版 Windows では cp932 で書いていました。XML 宣言の UTF-8 と食い違い、cp932 にない文字（`µ` など）があると UnicodeEncodeError で止まっていました。標準出力にも UTF-8・LF で書きます。`-o` のファイルに書けないときは、トレースバックではなく終了コード 2 にします。
 
 ### その他 / Other
 
+- `scripts/check_golden.py` の自己テスト（`run_tests.py` のゴールデンの段で実行）は、マシンに負荷があると上限の 8 秒を超えて失敗することがありました。後片付けの時間を測定から外し、上限をタイムアウトの処理の最大時間に合わせました（タイムアウトが効かない場合の 60 秒とは区別できます）。
+- CI の改行の検査は、AGENTS.md のとおり `.bat` の CRLF を許します（今は `.bat` はありません）。
 - `test/test_sys_conv.iec` の `test_lreal_to_string` の指数表記の期待値を、Jiecc 9.10.0 より新しい版では `1.0e+16`・`1.0e-05`・`1.0e+101` にしました。Jiecc 9.12.0 の jier の `lreal_to_string` は、指数表記にも小数点を付けるためです。9.10.0 以前の期待値（`1e+16` など）は変わりません。
 
 ## 8.4.0 (2026-12-06)
