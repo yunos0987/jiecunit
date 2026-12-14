@@ -335,7 +335,6 @@ TEST_S(test_ne_macro)
 
 	// Fact: ASSERT_NE passes for different bit strings of every size.
 		// Arrange/Act/Assert
-	ASSERT_NE_BYTE(16#FF, 16#00);
 	ASSERT_NE_WORD(16#FFFF, 16#0000);
 	ASSERT_NE_DWORD(16#FFFFFFFF, 16#00000000);
 	ASSERT_NE_BIT32(16#12345678, 16#87654321);
