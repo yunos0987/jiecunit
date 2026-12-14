@@ -95,7 +95,7 @@ TEST_S(test_bool_to_string)
 	EXPECT_EQ_BOOL(1=2, 3=4);
 END_TEST_S
 
-// note: Microsecond precision per Keyence specifications.; see TimeToMicroSec function.
+// note: Microsecond precision per Keyence specifications; see TimeToMicroSec function.
 // note: CODESYS does not support negative time values.
 TEST_S(test_time_to_literal)
 {#if not (_MITSUBISHI)}

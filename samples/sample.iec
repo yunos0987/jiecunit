@@ -45,7 +45,7 @@ TEST_M(test_RunningMean)
 		rm_instance(value:=4.0, reset:=false, mean_value=>mv, sample_size=>ss);
 		ASSERT_EQ_DOUBLE(3.0, mv);
 		ASSERT_EQ_DINT(2, ss);
-	2: // 3rd cycle.; end of the test cycle.
+	2: // 3rd cycle: the end of the test.
 		rm_instance(value:=9.0, reset:=false, mean_value=>mv, sample_size=>ss);
 		ASSERT_EQ_DOUBLE(5.0, mv);
 		ASSERT_EQ_DINT(3, ss);

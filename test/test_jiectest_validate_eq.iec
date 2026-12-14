@@ -155,15 +155,15 @@ TEST_S(test_eq_macro)
 	EXPECT_EQ_INT(0, 0);
 	EXPECT_EQ_UINT(0, 0);
 	EXPECT_EQ_DOUBLE(0.0, 0.0);
-	
+
 	// Test with negative values
 	EXPECT_EQ_INT(-1, -1);
 	EXPECT_EQ_DOUBLE(-1.0, -1.0);
-	
+
 	// Test with maximum values
 	EXPECT_EQ_USINT(255, 255);
 	EXPECT_EQ_UINT(65535, 65535);
-	
+
 	// Test empty and special strings
 	EXPECT_EQ_STRING('', '');  // empty strings
 	EXPECT_EQ_STRING(' ', ' '); // space strings

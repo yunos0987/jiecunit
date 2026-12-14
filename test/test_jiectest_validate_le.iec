@@ -109,5 +109,5 @@ TEST_S(test_le_macro)
 	ASSERT_LE_DATE(date#2026-03-18, date#2026-03-19);
 	ASSERT_LE_TOD(tod#12:34:56, tod#12:34:57);
 	ASSERT_LE_DT(dt#2026-03-18-12:34:56, dt#2026-03-18-12:34:57);
-{#endif}	
+{#endif}
 END_TEST_S

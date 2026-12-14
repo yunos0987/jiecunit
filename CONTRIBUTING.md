@@ -146,7 +146,7 @@ END_TEST_S
 Compute the mean, variance, skewness, and kurtosis.
 @inout data Array containing sample data.
     Must be a normal array (0-based lower bound and at least 1 element).
-@input n Use the first n elements of data.
+@input count Use the first count elements of data.
     If -1 is specified, use all elements of data.
     Default value: -1
 @output mean Mean (arithmetic mean).
@@ -162,8 +162,8 @@ function Stats_statistics_value: dint
         data: array[*] of lreal;
     end
     var_input
-        (*{doc Use the first n elements of data.}*)
-        n: dint := -1;
+        (*{doc Use the first count elements of data.}*)
+        count: dint := -1;
     end
     var_output
     (*{doc Mean (arithmetic mean).}*)
@@ -188,7 +188,7 @@ end
 - Git を使用してソースコードを管理する。
 - `main` ブランチは常にビルド可能で、テストが通る状態を維持する。
 - タグを使用してリリースバージョンを管理する（例: `v1.0.0`）。
-- 生成ファイル（`*.xml`、`__pycache__` など）は `.gitignore` に書き、リポジトリに含めない。
+- 生成ファイル（`samples/` に出力する `*.xml`、`__pycache__` など）は `.gitignore` に書き、リポジトリに含めない。
 
 ## バージョン管理
 
