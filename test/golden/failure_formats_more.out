@@ -25,44 +25,44 @@ The relative error must not be negative, but -0.5 was given.
 test/golden/failure_formats_more.iec:30: Failure
 Expected equality of these values:
   ''
-  s
+  str_value
     Which is: 'a$'b$$c'
 test/golden/failure_formats_more.iec:31: Failure
-Expected: ('a$'b$$c') <> (s), actual: 'a$'b$$c' vs 'a$'b$$c'
+Expected: ('a$'b$$c') <> (str_value), actual: 'a$'b$$c' vs 'a$'b$$c'
 test/golden/failure_formats_more.iec:32: Failure
-Expected: (s) < ('a'), actual: 'a$'b$$c' vs 'a'
+Expected: (str_value) < ('a'), actual: 'a$'b$$c' vs 'a'
 [ FAILED ] test_string_quoting (n/a)
 [ RUN    ] test_other_types
 test/golden/failure_formats_more.iec:41: Failure
 Expected equality of these values:
   time#2s
     Which is: T#2s
-  t
+  time_value
     Which is: T#1s500ms
 test/golden/failure_formats_more.iec:42: Failure
-Expected: (3) > (u), actual: 3 vs 7
+Expected: (3) > (udint_value), actual: 3 vs 7
 test/golden/failure_formats_more.iec:43: Failure
 Expected equality of these values:
   false
-  b
+  bool_value
     Which is: true
 [ FAILED ] test_other_types (n/a)
 [ RUN    ] test_ulp
 test/golden/failure_formats_more.iec:51: Failure
 Expected equality of these values:
   1.1
-  x
+  lreal_value
     Which is: 1.0
 test/golden/failure_formats_more.iec:52: Failure
 Expected equality of these values:
   1.5
-  r
+  real_value
     Which is: 1.0
 REAL
 test/golden/failure_formats_more.iec:53: Failure
 Expected equality of these values:
   1.25
-  r
+  real_value
     Which is: 1.0
 [ FAILED ] test_ulp (n/a)
 [ RUN    ] test_array_and_substring

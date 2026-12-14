@@ -4,9 +4,9 @@
 
 TEST_S(test_s_returns_early)
 	var
-		x: dint := 1;
+		int_value: dint := 1;
 	end
-	if x = 1 then
+	if int_value = 1 then
 		return;
 	end_if;
 	FAIL('not reached');

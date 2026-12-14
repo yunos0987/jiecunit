@@ -5,24 +5,24 @@
 
 TEST_S(test_eq)
 	var
-		a: dint := 4;
-		s: string[32] := 'abd';
+		int_value: dint := 4;
+		str_value: string[32] := 'abd';
 	end
-	EXPECT_EQ_INT(5, a);
-	EXPECT_EQ_INT(SZ, a + 1, 'with a message');
-	EXPECT_EQ_STRING('abc', s);
-	EXPECT_EQ_STRING('it$'s', s);
+	EXPECT_EQ_INT(5, int_value);
+	EXPECT_EQ_INT(SZ, int_value + 1, 'with a message');
+	EXPECT_EQ_STRING('abc', str_value);
+	EXPECT_EQ_STRING('it$'s', str_value);
 END_TEST_S
 
 TEST_S(test_ne_and_cmp)
 	var
-		a: dint := 3;
+		int_value: dint := 3;
 	end
-	EXPECT_NE_INT(3, a);
-	EXPECT_LT_INT(a, 2);
-	EXPECT_LE_INT(a, 2);
-	EXPECT_GE_INT(a, 4);
-	EXPECT_GT_INT(a, 4);
+	EXPECT_NE_INT(3, int_value);
+	EXPECT_LT_INT(int_value, 2);
+	EXPECT_LE_INT(int_value, 2);
+	EXPECT_GE_INT(int_value, 4);
+	EXPECT_GT_INT(int_value, 4);
 END_TEST_S
 
 TEST_S(test_bool)
@@ -35,13 +35,13 @@ END_TEST_S
 
 TEST_S(test_float)
 	var
-		r: real := 0.1;
-		x: lreal := 1.0;
+		real_value: real := 0.1;
+		lreal_value: lreal := 1.0;
 	end
-	EXPECT_EQ_REAL(0.1, r);
+	EXPECT_EQ_REAL(0.1, real_value);
 	EXPECT_EQ_DOUBLE(0.3, 0.1 + 0.2);
-	EXPECT_NEAR(1.5, x, 0.1);
-	EXPECT_NEAR_REL(1.5, x, 0.1);
+	EXPECT_NEAR(1.5, lreal_value, 0.1);
+	EXPECT_NEAR_REL(1.5, lreal_value, 0.1);
 END_TEST_S
 
 TEST_S(test_fail_and_add_failure)

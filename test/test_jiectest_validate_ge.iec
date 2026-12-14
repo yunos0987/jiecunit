@@ -16,32 +16,50 @@ TEST_S(test_jiectest_validate_ge)
 	inf_r := big_r * 10.0;
 	nan_r := inf_r - inf_r;
 
+	// Fact: JiecTest_validateGE_INT32 is true when the first value is greater than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateGE_INT32(jt, 2, 1, 'INT32: 2 >= 1', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateGE_INT32(jt, 2, 2, 'INT32: 2 >= 2', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGE_INT32(jt, 1, 2, 'INT32: 1 >= 2', false, TestName, __LINE__, '', ''));
 
+	// Fact: JiecTest_validateGE_UINT32 is true when the first value is greater than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateGE_UINT32(jt, 2, 1, 'UINT32: 2 >= 1', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateGE_UINT32(jt, 2, 2, 'UINT32: 2 >= 2', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGE_UINT32(jt, 1, 2, 'UINT32: 1 >= 2', false, TestName, __LINE__, '', ''));
 
+	// Fact: JiecTest_validateGE_DOUBLE is true when the first value is greater than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateGE_DOUBLE(jt, 2.0, 1.0, 'DOUBLE: 2.0 >= 1.0', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateGE_DOUBLE(jt, 2.0, 2.0, 'DOUBLE: 2.0 >= 2.0', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGE_DOUBLE(jt, 1.0, 2.0, 'DOUBLE: 1.0 >= 2.0', false, TestName, __LINE__, '', ''));
 
+	// Fact: JiecTest_validateGE_STRING is true when the first value is greater than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateGE_STRING(jt, 'B', 'A', 'STRING: "B" >= "A"', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateGE_STRING(jt, 'A', 'A', 'STRING: "A" >= "A"', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGE_STRING(jt, 'A', 'B', 'STRING: "A" >= "B"', false, TestName, __LINE__, '', ''));
+
+	// Fact: JiecTest_validateGE_FLOAT is true when the first value is greater than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_FALSE(JiecTest_validateGE_FLOAT(jt, 1.0, 2.0, 'FLOAT: 1.0 >= 2.0', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateGE_FLOAT(jt, 2.0, 2.0, 'FLOAT: 2.0 >= 2.0', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateGE_FLOAT(jt, 3.0, 2.0, 'FLOAT: 3.0 >= 2.0', false, TestName, __LINE__, '', ''));
 
 	// Fact: a comparison with a NaN is false; infinities compare as numbers.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_FALSE(JiecTest_validateGE_DOUBLE(jt, nan_value, 1.0, 'DOUBLE: NaN >= 1.0', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGE_DOUBLE(jt, 1.0, nan_value, 'DOUBLE: 1.0 >= NaN', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGE_DOUBLE(jt, nan_value, nan_value, 'DOUBLE: NaN >= NaN', false, TestName, __LINE__, '', ''));
@@ -54,34 +72,52 @@ TEST_S(test_jiectest_validate_ge)
 	EXPECT_FALSE(JiecTest_validateGE_FLOAT(jt, nan_r, nan_r, 'FLOAT: NaN >= NaN', false, TestName, __LINE__, '', ''));
 
 {#if not _MITSUBISHI}
+	// Fact: JiecTest_validateGE_TIME is true when the first value is greater than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateGE_TIME(jt, time#2s, time#1s, 'TIME: 2s >= 1s', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateGE_TIME(jt, time#2s, time#2s, 'TIME: 2s >= 2s', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGE_TIME(jt, time#1s, time#2s, 'TIME: 1s >= 2s', false, TestName, __LINE__, '', ''));
 {#endif}
 
 {#if not (_KEYENCE or _MITSUBISHI)}
+	// Fact: JiecTest_validateGE_DATE is true when the first value is greater than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateGE_DATE(jt, date#2026-03-19, date#2026-03-18, 'DATE: 2026-03-19 >= 2026-03-18', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateGE_DATE(jt, date#2026-03-18, date#2026-03-18, 'DATE: equal dates', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGE_DATE(jt, date#2026-03-18, date#2026-03-19, 'DATE: 2026-03-18 >= 2026-03-19', false, TestName, __LINE__, '', ''));
 
+	// Fact: JiecTest_validateGE_TOD is true when the first value is greater than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateGE_TOD(jt, tod#12:34:57, tod#12:34:56, 'TOD: 12:34:57 >= 12:34:56', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateGE_TOD(jt, tod#12:34:56, tod#12:34:56, 'TOD: equal times', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGE_TOD(jt, tod#12:34:56, tod#12:34:57, 'TOD: 12:34:56 >= 12:34:57', false, TestName, __LINE__, '', ''));
 
+	// Fact: JiecTest_validateGE_DT is true when the first value is greater than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateGE_DT(jt, dt#2026-03-18-12:34:57, dt#2026-03-18-12:34:56, 'DT: 12:34:57 >= 12:34:56', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateGE_DT(jt, dt#2026-03-18-12:34:56, dt#2026-03-18-12:34:56, 'DT: equal timestamps', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGE_DT(jt, dt#2026-03-18-12:34:56, dt#2026-03-18-12:34:57, 'DT: 12:34:56 >= 12:34:57', false, TestName, __LINE__, '', ''));
 
+	// Fact: JiecTest_validateGE_INT64 is true when the first value is greater than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateGE_INT64(jt, 2, 1, 'INT64: 2 >= 1', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateGE_INT64(jt, 2, 2, 'INT64: 2 >= 2', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGE_INT64(jt, 1, 2, 'INT64: 1 >= 2', false, TestName, __LINE__, '', ''));
 
+	// Fact: JiecTest_validateGE_UINT64 is true when the first value is greater than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateGE_UINT64(jt, 2, 1, 'UINT64: 2 >= 1', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateGE_UINT64(jt, 2, 2, 'UINT64: 2 >= 2', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateGE_UINT64(jt, 1, 2, 'UINT64: 1 >= 2', false, TestName, __LINE__, '', ''));
@@ -90,24 +126,139 @@ END_TEST_S
 
 // Test EXPECT_GE and ASSERT_GE macros with all data types
 TEST_S(test_ge_macro)
+	// Fact: EXPECT_GE passes for larger or equal signed integers of every size.
+		// Arrange/Act/Assert
+	EXPECT_GE_SINT(0, -1);
+	EXPECT_GE_SINT(-1, -1);
 	EXPECT_GE_INT(2, 1);
-	EXPECT_GE_INT(2, 2);
-	EXPECT_GE_INT(0, -1);
+	EXPECT_GE_INT(1, 1);
+	EXPECT_GE_DINT(100000, -100000);
+	EXPECT_GE_DINT(-100000, -100000);
+	EXPECT_GE_INT32(2, 1);
+	EXPECT_GE_INT32(1, 1);
+{#if not (_KEYENCE or _MITSUBISHI)}
+	EXPECT_GE_LINT(1234567890124, 1234567890123);
+	EXPECT_GE_LINT(1234567890123, 1234567890123);
+	EXPECT_GE_INT64(9876543210, -9876543210);
+	EXPECT_GE_INT64(-9876543210, -9876543210);
+{#endif}
+
+	// Fact: EXPECT_GE passes for larger or equal unsigned integers of every size.
+		// Arrange/Act/Assert
+	EXPECT_GE_USINT(255, 0);
+	EXPECT_GE_USINT(0, 0);
 	EXPECT_GE_UINT(1, 0);
-	EXPECT_GE_DOUBLE(0.0, -1.0);
-	EXPECT_GE_DOUBLE(1.0, 1.0);
+	EXPECT_GE_UINT(0, 0);
+	EXPECT_GE_UDINT(4294967295, 2147483647);
+	EXPECT_GE_UDINT(2147483647, 2147483647);
+	EXPECT_GE_UINT32(2, 1);
+	EXPECT_GE_UINT32(1, 1);
+{#if not (_KEYENCE or _MITSUBISHI)}
+	EXPECT_GE_ULINT(12345678901234, 9876543210);
+	EXPECT_GE_ULINT(9876543210, 9876543210);
+	EXPECT_GE_UINT64(4294967296, 4294967295);
+	EXPECT_GE_UINT64(4294967295, 4294967295);
+{#endif}
+
+	// Fact: EXPECT_GE passes for larger or equal floating-point values (REAL and FLOAT as REAL, LREAL and DOUBLE as LREAL).
+		// Arrange/Act/Assert
+	EXPECT_GE_REAL(2.0, 1.0);
+	EXPECT_GE_REAL(1.0, 1.0);
+	EXPECT_GE_LREAL(0.0, -1.0);
+	EXPECT_GE_LREAL(-1.0, -1.0);
+	EXPECT_GE_FLOAT(1.5, 0.5);
+	EXPECT_GE_FLOAT(0.5, 0.5);
+	EXPECT_GE_DOUBLE(1.0, 1.0e-10);
+	EXPECT_GE_DOUBLE(1.0e-10, 1.0e-10);
+
+	// Fact: EXPECT_GE_STRING passes for larger or equal strings.
+		// Arrange/Act/Assert
 	EXPECT_GE_STRING('B', 'A');
 	EXPECT_GE_STRING('A', 'A');
 {#if not _MITSUBISHI}
+
+	// Fact: EXPECT_GE_TIME passes for larger or equal durations.
+		// Arrange/Act/Assert
 	EXPECT_GE_TIME(time#2s, time#1s);
-	EXPECT_GE_TIME(time#2s, time#2s);
+	EXPECT_GE_TIME(time#1s, time#1s);
 {#endif}
 {#if not (_KEYENCE or _MITSUBISHI)}
+
+	// Fact: EXPECT_GE passes for larger or equal dates, times of day and dates with times.
+		// Arrange/Act/Assert
 	EXPECT_GE_DATE(date#2026-03-19, date#2026-03-18);
+	EXPECT_GE_DATE(date#2026-03-18, date#2026-03-18);
 	EXPECT_GE_TOD(tod#12:34:57, tod#12:34:56);
+	EXPECT_GE_TOD(tod#12:34:56, tod#12:34:56);
 	EXPECT_GE_DT(dt#2026-03-18-12:34:57, dt#2026-03-18-12:34:56);
+	EXPECT_GE_DT(dt#2026-03-18-12:34:56, dt#2026-03-18-12:34:56);
+{#endif}
+
+	// Fact: ASSERT_GE passes for larger or equal signed integers of every size.
+		// Arrange/Act/Assert
+	ASSERT_GE_SINT(0, -1);
+	ASSERT_GE_SINT(-1, -1);
+	ASSERT_GE_INT(2, 1);
+	ASSERT_GE_INT(1, 1);
+	ASSERT_GE_DINT(100000, -100000);
+	ASSERT_GE_DINT(-100000, -100000);
+	ASSERT_GE_INT32(2, 1);
+	ASSERT_GE_INT32(1, 1);
+{#if not (_KEYENCE or _MITSUBISHI)}
+	ASSERT_GE_LINT(1234567890124, 1234567890123);
+	ASSERT_GE_LINT(1234567890123, 1234567890123);
+	ASSERT_GE_INT64(9876543210, -9876543210);
+	ASSERT_GE_INT64(-9876543210, -9876543210);
+{#endif}
+
+	// Fact: ASSERT_GE passes for larger or equal unsigned integers of every size.
+		// Arrange/Act/Assert
+	ASSERT_GE_USINT(255, 0);
+	ASSERT_GE_USINT(0, 0);
+	ASSERT_GE_UINT(1, 0);
+	ASSERT_GE_UINT(0, 0);
+	ASSERT_GE_UDINT(4294967295, 2147483647);
+	ASSERT_GE_UDINT(2147483647, 2147483647);
+	ASSERT_GE_UINT32(2, 1);
+	ASSERT_GE_UINT32(1, 1);
+{#if not (_KEYENCE or _MITSUBISHI)}
+	ASSERT_GE_ULINT(12345678901234, 9876543210);
+	ASSERT_GE_ULINT(9876543210, 9876543210);
+	ASSERT_GE_UINT64(4294967296, 4294967295);
+	ASSERT_GE_UINT64(4294967295, 4294967295);
+{#endif}
+
+	// Fact: ASSERT_GE passes for larger or equal floating-point values (REAL and FLOAT as REAL, LREAL and DOUBLE as LREAL).
+		// Arrange/Act/Assert
+	ASSERT_GE_REAL(2.0, 1.0);
+	ASSERT_GE_REAL(1.0, 1.0);
+	ASSERT_GE_LREAL(0.0, -1.0);
+	ASSERT_GE_LREAL(-1.0, -1.0);
+	ASSERT_GE_FLOAT(1.5, 0.5);
+	ASSERT_GE_FLOAT(0.5, 0.5);
+	ASSERT_GE_DOUBLE(1.0, 1.0e-10);
+	ASSERT_GE_DOUBLE(1.0e-10, 1.0e-10);
+
+	// Fact: ASSERT_GE_STRING passes for larger or equal strings.
+		// Arrange/Act/Assert
+	ASSERT_GE_STRING('B', 'A');
+	ASSERT_GE_STRING('A', 'A');
+{#if not _MITSUBISHI}
+
+	// Fact: ASSERT_GE_TIME passes for larger or equal durations.
+		// Arrange/Act/Assert
+	ASSERT_GE_TIME(time#2s, time#1s);
+	ASSERT_GE_TIME(time#1s, time#1s);
+{#endif}
+{#if not (_KEYENCE or _MITSUBISHI)}
+
+	// Fact: ASSERT_GE passes for larger or equal dates, times of day and dates with times.
+		// Arrange/Act/Assert
 	ASSERT_GE_DATE(date#2026-03-19, date#2026-03-18);
+	ASSERT_GE_DATE(date#2026-03-18, date#2026-03-18);
 	ASSERT_GE_TOD(tod#12:34:57, tod#12:34:56);
+	ASSERT_GE_TOD(tod#12:34:56, tod#12:34:56);
 	ASSERT_GE_DT(dt#2026-03-18-12:34:57, dt#2026-03-18-12:34:56);
+	ASSERT_GE_DT(dt#2026-03-18-12:34:56, dt#2026-03-18-12:34:56);
 {#endif}
 END_TEST_S

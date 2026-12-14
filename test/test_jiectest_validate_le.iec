@@ -16,33 +16,50 @@ TEST_S(test_jiectest_validate_le)
 	inf_r := big_r * 10.0;
 	nan_r := inf_r - inf_r;
 
+	// Fact: JiecTest_validateLE_INT32 is true when the first value is less than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateLE_INT32(jt, 1, 2, 'INT32: 1 <= 2', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateLE_INT32(jt, 2, 2, 'INT32: 2 <= 2', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateLE_INT32(jt, 3, 2, 'INT32: 3 <= 2', false, TestName, __LINE__, '', ''));
 
+	// Fact: JiecTest_validateLE_UINT32 is true when the first value is less than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateLE_UINT32(jt, 1, 2, 'UINT32: 1 <= 2', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateLE_UINT32(jt, 2, 2, 'UINT32: 2 <= 2', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateLE_UINT32(jt, 3, 2, 'UINT32: 3 <= 2', false, TestName, __LINE__, '', ''));
 
+	// Fact: JiecTest_validateLE_DOUBLE is true when the first value is less than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateLE_DOUBLE(jt, 1.0, 2.0, 'DOUBLE: 1.0 <= 2.0', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateLE_DOUBLE(jt, 2.0, 2.0, 'DOUBLE: 2.0 <= 2.0', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateLE_DOUBLE(jt, 3.0, 2.0, 'DOUBLE: 3.0 <= 2.0', false, TestName, __LINE__, '', ''));
 
+	// Fact: JiecTest_validateLE_STRING is true when the first value is less than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateLE_STRING(jt, 'A', 'B', 'STRING: "A" <= "B"', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateLE_STRING(jt, 'A', 'A', 'STRING: "A" <= "A"', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateLE_STRING(jt, 'B', 'A', 'STRING: "B" <= "A"', false, TestName, __LINE__, '', ''));
 
+	// Fact: JiecTest_validateLE_FLOAT is true when the first value is less than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateLE_FLOAT(jt, 1.0, 2.0, 'FLOAT: 1.0 <= 2.0', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateLE_FLOAT(jt, 2.0, 2.0, 'FLOAT: 2.0 <= 2.0', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateLE_FLOAT(jt, 3.0, 2.0, 'FLOAT: 3.0 <= 2.0', false, TestName, __LINE__, '', ''));
 
 	// Fact: a comparison with a NaN is false; infinities compare as numbers.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_FALSE(JiecTest_validateLE_DOUBLE(jt, nan_value, 1.0, 'DOUBLE: NaN <= 1.0', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateLE_DOUBLE(jt, 1.0, nan_value, 'DOUBLE: 1.0 <= NaN', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateLE_DOUBLE(jt, nan_value, nan_value, 'DOUBLE: NaN <= NaN', false, TestName, __LINE__, '', ''));
@@ -55,34 +72,52 @@ TEST_S(test_jiectest_validate_le)
 	EXPECT_FALSE(JiecTest_validateLE_FLOAT(jt, nan_r, nan_r, 'FLOAT: NaN <= NaN', false, TestName, __LINE__, '', ''));
 
 {#if not _MITSUBISHI}
+	// Fact: JiecTest_validateLE_TIME is true when the first value is less than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateLE_TIME(jt, time#1s, time#2s, 'TIME: 1s <= 2s', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateLE_TIME(jt, time#2s, time#2s, 'TIME: 2s <= 2s', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateLE_TIME(jt, time#3s, time#2s, 'TIME: 3s <= 2s', false, TestName, __LINE__, '', ''));
 {#endif}
 
 {#if not (_KEYENCE or _MITSUBISHI)}
+	// Fact: JiecTest_validateLE_DATE is true when the first value is less than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateLE_DATE(jt, date#2026-03-18, date#2026-03-19, 'DATE: 2026-03-18 <= 2026-03-19', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateLE_DATE(jt, date#2026-03-18, date#2026-03-18, 'DATE: equal dates', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateLE_DATE(jt, date#2026-03-20, date#2026-03-19, 'DATE: 2026-03-20 <= 2026-03-19', false, TestName, __LINE__, '', ''));
 
+	// Fact: JiecTest_validateLE_TOD is true when the first value is less than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateLE_TOD(jt, tod#12:34:56, tod#12:34:57, 'TOD: 12:34:56 <= 12:34:57', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateLE_TOD(jt, tod#12:34:56, tod#12:34:56, 'TOD: equal times', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateLE_TOD(jt, tod#12:34:58, tod#12:34:57, 'TOD: 12:34:58 <= 12:34:57', false, TestName, __LINE__, '', ''));
 
+	// Fact: JiecTest_validateLE_DT is true when the first value is less than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateLE_DT(jt, dt#2026-03-18-12:34:56, dt#2026-03-18-12:34:57, 'DT: 12:34:56 <= 12:34:57', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateLE_DT(jt, dt#2026-03-18-12:34:56, dt#2026-03-18-12:34:56, 'DT: equal timestamps', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateLE_DT(jt, dt#2026-03-18-12:34:58, dt#2026-03-18-12:34:57, 'DT: 12:34:58 <= 12:34:57', false, TestName, __LINE__, '', ''));
 
+	// Fact: JiecTest_validateLE_INT64 is true when the first value is less than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateLE_INT64(jt, 1, 2, 'INT64: 1 <= 2', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateLE_INT64(jt, 2, 2, 'INT64: 2 <= 2', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateLE_INT64(jt, 3, 2, 'INT64: 3 <= 2', false, TestName, __LINE__, '', ''));
 
+	// Fact: JiecTest_validateLE_UINT64 is true when the first value is less than or equal to the second.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act/Assert
 	EXPECT_TRUE(JiecTest_validateLE_UINT64(jt, 1, 2, 'UINT64: 1 <= 2', false, TestName, __LINE__, '', ''));
 	EXPECT_TRUE(JiecTest_validateLE_UINT64(jt, 2, 2, 'UINT64: 2 <= 2', false, TestName, __LINE__, '', ''));
 	EXPECT_FALSE(JiecTest_validateLE_UINT64(jt, 3, 2, 'UINT64: 3 <= 2', false, TestName, __LINE__, '', ''));
@@ -91,23 +126,139 @@ END_TEST_S
 
 // Test EXPECT_LE and ASSERT_LE macros with all data types
 TEST_S(test_le_macro)
+	// Fact: EXPECT_LE passes for smaller or equal signed integers of every size.
+		// Arrange/Act/Assert
+	EXPECT_LE_SINT(-1, 0);
+	EXPECT_LE_SINT(0, 0);
 	EXPECT_LE_INT(1, 2);
 	EXPECT_LE_INT(2, 2);
-	EXPECT_LE_INT(-1, 0);
+	EXPECT_LE_DINT(-100000, 100000);
+	EXPECT_LE_DINT(100000, 100000);
+	EXPECT_LE_INT32(1, 2);
+	EXPECT_LE_INT32(2, 2);
+{#if not (_KEYENCE or _MITSUBISHI)}
+	EXPECT_LE_LINT(1234567890123, 1234567890124);
+	EXPECT_LE_LINT(1234567890124, 1234567890124);
+	EXPECT_LE_INT64(-9876543210, 9876543210);
+	EXPECT_LE_INT64(9876543210, 9876543210);
+{#endif}
+
+	// Fact: EXPECT_LE passes for smaller or equal unsigned integers of every size.
+		// Arrange/Act/Assert
+	EXPECT_LE_USINT(0, 255);
+	EXPECT_LE_USINT(255, 255);
 	EXPECT_LE_UINT(0, 1);
-	EXPECT_LE_DOUBLE(-1.0, 0.0);
+	EXPECT_LE_UINT(1, 1);
+	EXPECT_LE_UDINT(2147483647, 4294967295);
+	EXPECT_LE_UDINT(4294967295, 4294967295);
+	EXPECT_LE_UINT32(1, 2);
+	EXPECT_LE_UINT32(2, 2);
+{#if not (_KEYENCE or _MITSUBISHI)}
+	EXPECT_LE_ULINT(9876543210, 12345678901234);
+	EXPECT_LE_ULINT(12345678901234, 12345678901234);
+	EXPECT_LE_UINT64(4294967295, 4294967296);
+	EXPECT_LE_UINT64(4294967296, 4294967296);
+{#endif}
+
+	// Fact: EXPECT_LE passes for smaller or equal floating-point values (REAL and FLOAT as REAL, LREAL and DOUBLE as LREAL).
+		// Arrange/Act/Assert
+	EXPECT_LE_REAL(1.0, 2.0);
+	EXPECT_LE_REAL(2.0, 2.0);
+	EXPECT_LE_LREAL(-1.0, 0.0);
+	EXPECT_LE_LREAL(0.0, 0.0);
+	EXPECT_LE_FLOAT(0.5, 1.5);
+	EXPECT_LE_FLOAT(1.5, 1.5);
+	EXPECT_LE_DOUBLE(1.0e-10, 1.0);
 	EXPECT_LE_DOUBLE(1.0, 1.0);
+
+	// Fact: EXPECT_LE_STRING passes for smaller or equal strings.
+		// Arrange/Act/Assert
 	EXPECT_LE_STRING('A', 'B');
-	EXPECT_LE_STRING('A', 'A');
+	EXPECT_LE_STRING('B', 'B');
 {#if not _MITSUBISHI}
+
+	// Fact: EXPECT_LE_TIME passes for smaller or equal durations.
+		// Arrange/Act/Assert
+	EXPECT_LE_TIME(time#1s, time#2s);
 	EXPECT_LE_TIME(time#2s, time#2s);
 {#endif}
 {#if not (_KEYENCE or _MITSUBISHI)}
+
+	// Fact: EXPECT_LE passes for smaller or equal dates, times of day and dates with times.
+		// Arrange/Act/Assert
 	EXPECT_LE_DATE(date#2026-03-18, date#2026-03-19);
+	EXPECT_LE_DATE(date#2026-03-19, date#2026-03-19);
 	EXPECT_LE_TOD(tod#12:34:56, tod#12:34:57);
+	EXPECT_LE_TOD(tod#12:34:57, tod#12:34:57);
 	EXPECT_LE_DT(dt#2026-03-18-12:34:56, dt#2026-03-18-12:34:57);
+	EXPECT_LE_DT(dt#2026-03-18-12:34:57, dt#2026-03-18-12:34:57);
+{#endif}
+
+	// Fact: ASSERT_LE passes for smaller or equal signed integers of every size.
+		// Arrange/Act/Assert
+	ASSERT_LE_SINT(-1, 0);
+	ASSERT_LE_SINT(0, 0);
+	ASSERT_LE_INT(1, 2);
+	ASSERT_LE_INT(2, 2);
+	ASSERT_LE_DINT(-100000, 100000);
+	ASSERT_LE_DINT(100000, 100000);
+	ASSERT_LE_INT32(1, 2);
+	ASSERT_LE_INT32(2, 2);
+{#if not (_KEYENCE or _MITSUBISHI)}
+	ASSERT_LE_LINT(1234567890123, 1234567890124);
+	ASSERT_LE_LINT(1234567890124, 1234567890124);
+	ASSERT_LE_INT64(-9876543210, 9876543210);
+	ASSERT_LE_INT64(9876543210, 9876543210);
+{#endif}
+
+	// Fact: ASSERT_LE passes for smaller or equal unsigned integers of every size.
+		// Arrange/Act/Assert
+	ASSERT_LE_USINT(0, 255);
+	ASSERT_LE_USINT(255, 255);
+	ASSERT_LE_UINT(0, 1);
+	ASSERT_LE_UINT(1, 1);
+	ASSERT_LE_UDINT(2147483647, 4294967295);
+	ASSERT_LE_UDINT(4294967295, 4294967295);
+	ASSERT_LE_UINT32(1, 2);
+	ASSERT_LE_UINT32(2, 2);
+{#if not (_KEYENCE or _MITSUBISHI)}
+	ASSERT_LE_ULINT(9876543210, 12345678901234);
+	ASSERT_LE_ULINT(12345678901234, 12345678901234);
+	ASSERT_LE_UINT64(4294967295, 4294967296);
+	ASSERT_LE_UINT64(4294967296, 4294967296);
+{#endif}
+
+	// Fact: ASSERT_LE passes for smaller or equal floating-point values (REAL and FLOAT as REAL, LREAL and DOUBLE as LREAL).
+		// Arrange/Act/Assert
+	ASSERT_LE_REAL(1.0, 2.0);
+	ASSERT_LE_REAL(2.0, 2.0);
+	ASSERT_LE_LREAL(-1.0, 0.0);
+	ASSERT_LE_LREAL(0.0, 0.0);
+	ASSERT_LE_FLOAT(0.5, 1.5);
+	ASSERT_LE_FLOAT(1.5, 1.5);
+	ASSERT_LE_DOUBLE(1.0e-10, 1.0);
+	ASSERT_LE_DOUBLE(1.0, 1.0);
+
+	// Fact: ASSERT_LE_STRING passes for smaller or equal strings.
+		// Arrange/Act/Assert
+	ASSERT_LE_STRING('A', 'B');
+	ASSERT_LE_STRING('B', 'B');
+{#if not _MITSUBISHI}
+
+	// Fact: ASSERT_LE_TIME passes for smaller or equal durations.
+		// Arrange/Act/Assert
+	ASSERT_LE_TIME(time#1s, time#2s);
+	ASSERT_LE_TIME(time#2s, time#2s);
+{#endif}
+{#if not (_KEYENCE or _MITSUBISHI)}
+
+	// Fact: ASSERT_LE passes for smaller or equal dates, times of day and dates with times.
+		// Arrange/Act/Assert
 	ASSERT_LE_DATE(date#2026-03-18, date#2026-03-19);
+	ASSERT_LE_DATE(date#2026-03-19, date#2026-03-19);
 	ASSERT_LE_TOD(tod#12:34:56, tod#12:34:57);
+	ASSERT_LE_TOD(tod#12:34:57, tod#12:34:57);
 	ASSERT_LE_DT(dt#2026-03-18-12:34:56, dt#2026-03-18-12:34:57);
+	ASSERT_LE_DT(dt#2026-03-18-12:34:57, dt#2026-03-18-12:34:57);
 {#endif}
 END_TEST_S

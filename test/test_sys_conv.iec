@@ -2,6 +2,8 @@
 {#include <sys_conv.iec>}
 
 TEST_S(test_udint_to_string)
+	// Fact: udint_to_string writes the decimal digits of the whole UDINT range, also above the range of DINT.
+		// Arrange/Act/Assert
 	EXPECT_EQ_STRING('0', udint_to_string(0));
 	EXPECT_EQ_STRING('1', udint_to_string(1));
 	EXPECT_EQ_STRING('2147483647', udint_to_string(2147483647));
@@ -10,6 +12,8 @@ TEST_S(test_udint_to_string)
 END_TEST_S
 
 TEST_S(test_dint_to_string)
+	// Fact: dint_to_string writes the decimal digits of the whole DINT range, with a minus sign for a negative value.
+		// Arrange/Act/Assert
 	EXPECT_EQ_STRING('-2147483648', dint_to_string(-2147483648));
 	EXPECT_EQ_STRING('-1', dint_to_string(-1));
 	EXPECT_EQ_STRING('0', dint_to_string(0));
@@ -31,9 +35,10 @@ TEST_S(test_lreal_to_string)
 	nan_value := inf_value - inf_value;
 	// The largest finite LREAL, (2 - 2^-52) * 2^1023.
 	largest := (2.0 - JiecTest_pow2(-52)) * JiecTest_pow2(1023);
-	// Fact: jier writes the shortest digits that give the value back (as
-	// Python repr does), in exponent form from 1e16 and below 1e-4. Later than
-	// Jiecc 9.10.0 (released: 9.12.0), the exponent form has a decimal point.
+
+	// Fact: jier writes the shortest digits that give the value back (as Python repr does), in exponent form from 1e16 and below 1e-4.
+	// (Later than Jiecc 9.10.0 (released: 9.12.0), the exponent form has a decimal point.)
+		// Arrange/Act/Assert
 	EXPECT_EQ_STRING('0.0', lreal_to_string(0.0));
 	EXPECT_EQ_STRING('-0.0', lreal_to_string(-0.0));
 	EXPECT_EQ_STRING('1.0', lreal_to_string(1.0));
@@ -54,15 +59,17 @@ TEST_S(test_lreal_to_string)
 	EXPECT_EQ_STRING('1e+101', lreal_to_string(1.0e+101));
 {#endif}
 	EXPECT_EQ_STRING('0.30000000000000004', lreal_to_string(tenth + fifth));
+
 	// Fact: infinities and NaN are written as inf, -inf and nan.
+		// Arrange/Act/Assert
 	EXPECT_EQ_STRING('inf', lreal_to_string(inf_value));
 	EXPECT_EQ_STRING('-inf', lreal_to_string(-inf_value));
 	EXPECT_EQ_STRING('nan', lreal_to_string(nan_value));
-	// Fact: string_to_lreal reads back the value lreal_to_string wrote, even
-	// one that needs 17 digits or is the largest LREAL. (jier reads only the
-	// form of an ST real literal, with a decimal point: up to Jiecc 9.10.0 it
-	// gives 0.0 for the 1e+16 that lreal_to_string writes, so such values are
-	// not used here.)
+
+	// Fact: string_to_lreal reads back the value lreal_to_string wrote, even one that needs 17 digits or is the largest LREAL.
+	// (jier reads only the form of an ST real literal, with a decimal point: up to Jiecc 9.10.0 it
+	// gives 0.0 for the 1e+16 that lreal_to_string writes, so such values are not used here.)
+		// Arrange/Act/Assert
 	EXPECT_EQ_DOUBLE(0.0, string_to_lreal(lreal_to_string(0.0)));
 	EXPECT_EQ_DOUBLE(-0.0, string_to_lreal(lreal_to_string(-0.0)));
 	EXPECT_EQ_DOUBLE(1.0, string_to_lreal(lreal_to_string(1.0)));
@@ -76,7 +83,9 @@ TEST_S(test_lreal_to_string)
 	EXPECT_EQ_DOUBLE(1.0e-4, string_to_lreal(lreal_to_string(1.0e-4)));
 	EXPECT_EQ_DOUBLE(tenth + fifth, string_to_lreal(lreal_to_string(tenth + fifth)));
 	EXPECT_EQ_DOUBLE(largest, string_to_lreal(lreal_to_string(largest)));
+
 	// Fact: string_to_lreal reads an ST real literal with an exponent, and an integer.
+		// Arrange/Act/Assert
 	EXPECT_EQ_DOUBLE(1000.0, string_to_lreal('1.0e3'));
 	EXPECT_EQ_DOUBLE(1000.0, string_to_lreal('1000'));
 {#else}
@@ -86,13 +95,16 @@ END_TEST_S
 
 TEST_S(test_bool_to_string)
 {#if not (_CODESYS)}
+	// Fact: bool_to_string writes true and false in lower case.
+		// Arrange/Act/Assert
 	EXPECT_EQ_STRING('true', bool_to_string(true));
 	EXPECT_EQ_STRING('false', bool_to_string(false));
 {#else}
+	// Fact: on CODESYS, bool_to_string is BOOL_TO_STRING of CODESYS, which writes TRUE and FALSE in upper case.
+		// Arrange/Act/Assert
 	EXPECT_EQ_STRING('TRUE', bool_to_string(true));
 	EXPECT_EQ_STRING('FALSE', bool_to_string(false));
 {#endif}
-	EXPECT_EQ_BOOL(1=2, 3=4);
 END_TEST_S
 
 // note: Microsecond precision per Keyence specifications; see TimeToMicroSec function.
@@ -103,6 +115,7 @@ TEST_S(test_time_to_literal)
 		tiny: time;
 	end
 	// Fact: a duration is written as a duration literal; parts that are 0 are left out.
+		// Arrange/Act/Assert
 	EXPECT_EQ_STRING('T#0s', time_to_literal(time#0s));
 	EXPECT_EQ_STRING('T#1s', time_to_literal(time#1.000000s));
 	EXPECT_EQ_STRING('T#3s', time_to_literal(time#3s));
@@ -114,6 +127,7 @@ TEST_S(test_time_to_literal)
 	EXPECT_EQ_STRING('T#1h5ms', time_to_literal(time#1h5ms));
 
 	// Fact: a fraction of a second is written in milliseconds, with a decimal point below a millisecond.
+		// Arrange/Act/Assert
 	EXPECT_EQ_STRING('T#123.456ms', time_to_literal(time#0.123456s));
 	EXPECT_EQ_STRING('T#1s234.567ms', time_to_literal(time#1.234567s));
 	EXPECT_EQ_STRING('T#1s200ms', time_to_literal(time#1.2s));
@@ -124,11 +138,14 @@ TEST_S(test_time_to_literal)
 	EXPECT_EQ_STRING('T#0.5ms', time_to_literal(time#0.5ms));
 
 	// Fact: nanoseconds are the last digits of the fraction.
+		// Arrange
 	tiny := time#0.000001ms;
+		// Act/Assert
 	EXPECT_EQ_STRING('T#0.000001ms', time_to_literal(tiny));
 	EXPECT_EQ_STRING('T#250.123456ms', time_to_literal(time#250.123456ms));
 
 	// Fact: durations longer than a DINT of microseconds (about 35m47s) are not cut off.
+		// Arrange/Act/Assert
 	EXPECT_EQ_STRING('T#35m47s483.647ms', time_to_literal(time#2147483.647ms));
 	EXPECT_EQ_STRING('T#35m47s483.648ms', time_to_literal(time#2147483.648ms));
 	EXPECT_EQ_STRING('T#2h', time_to_literal(time#2h));
@@ -136,20 +153,35 @@ TEST_S(test_time_to_literal)
 	EXPECT_EQ_STRING('T#10000d23h59m59s999.999999ms', time_to_literal(jiec_sub_time(time#10001d, tiny)));
 
 	// Fact: a negative duration has the sign after T#.
+		// Arrange/Act/Assert
 	EXPECT_EQ_STRING('T#-1s', time_to_literal(jiec_sub_time(time#0s, time#1s)));
 	EXPECT_EQ_STRING('T#-1h500ms', time_to_literal(jiec_sub_time(time#0s, time#1h500ms)));
 	EXPECT_EQ_STRING('T#-0.001ms', time_to_literal(jiec_sub_time(time#0s, time#0.001ms)));
 
 	// Fact: jiec_time_quotient counts the whole units.
+		// Arrange/Act/Assert
 	EXPECT_EQ_DINT(0, jiec_time_quotient(time#999ms, time#1s));
 	EXPECT_EQ_DINT(1, jiec_time_quotient(time#1s, time#1s));
 	EXPECT_EQ_DINT(86399, jiec_time_quotient(jiec_sub_time(time#1d, time#1ms), time#1s));
 	EXPECT_EQ_DINT(36500, jiec_time_quotient(time#36500d12h, time#1d));
+
+	// Fact: jiec_time_quotient gives 0 for a zero unit (nothing can be counted), not the largest DINT.
+		// Arrange/Act/Assert
+	EXPECT_EQ_DINT(0, jiec_time_quotient(time#1s, time#0s));
+
+	// Fact: jiec_time_quotient gives 0 for a negative unit.
+	// (A negative TIME is made by a subtraction, as in test_time_to_literal.)
+		// Arrange/Act/Assert
+	EXPECT_EQ_DINT(0, jiec_time_quotient(time#1s, jiec_sub_time(time#0s, time#1s)));
+
 	// Fact: jiec_time_remainder is what is left after the whole units.
+		// Arrange/Act/Assert
 	EXPECT_TRUE(time#999ms = jiec_time_remainder(time#999ms, time#1s));
 	EXPECT_TRUE(time#0s = jiec_time_remainder(time#1s, time#1s));
 	EXPECT_TRUE(time#12h = jiec_time_remainder(time#36500d12h, time#1d));
+
 	// Fact: jiec_time_remainder gives the value back for a unit that is not positive (no endless loop).
+		// Arrange/Act/Assert
 	EXPECT_TRUE(time#5s = jiec_time_remainder(time#5s, time#0s));
 {#else}
 	SKIP_TEST('sys/sys_conv.iec does not define time_to_literal, jiec_time_quotient and jiec_time_remainder for MITSUBISHI.');

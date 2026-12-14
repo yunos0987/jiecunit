@@ -18,10 +18,10 @@ end
 function test_helper_assert_arrays: bool
 	JIECUNIT_DECLARE_HELPER();
 	var
-		a: array[0..1] of dint := [1, 2];
-		b: array[0..1] of dint := [1, 3];
+		expected_values: array[0..1] of dint := [1, 2];
+		actual_values: array[0..1] of dint := [1, 3];
 	end
-	ASSERT_EQ_ARRAY_DINT(a, b, 2);
+	ASSERT_EQ_ARRAY_DINT(expected_values, actual_values, 2);
 	test_helper_assert_arrays := true;
 end
 
@@ -51,39 +51,54 @@ end
 
 TEST_S(test_failure_messages)
 	var
-		a: dint := 4;
-		s: string[16] := 'abd';
+		int_value: dint := 4;
+		str_value: string[16] := 'abd';
 		flag: bool := false;
-		x: lreal := 1.0;
-		r: real := 1.0;
+		lreal_value: lreal := 1.0;
+		real_value: real := 1.0;
 	end
 	// Fact: EQ prints the expressions, and the value of each one that is not a literal.
-	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_INT(5, a), 'Expected equality of these values:');
-	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_INT(5, a), '  a');
-	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_INT(5, a), '    Which is: 4');
+		// Arrange/Act/Assert
+	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_INT(5, int_value), 'Expected equality of these values:');
+	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_INT(5, int_value), '  int_value');
+	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_INT(5, int_value), '    Which is: 4');
+
 	// Fact: STRING values are quoted.
-	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_STRING('abc', s), 'Which is: $'abd$'');
+		// Arrange/Act/Assert
+	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_STRING('abc', str_value), 'Which is: $'abd$'');
+
 	// Fact: NE and the comparisons print both expressions and both values on one line.
-	EXPECT_NONFATAL_FAILURE(EXPECT_NE_INT(4, a), 'Expected: (4) <> (a), actual: 4 vs 4');
-	EXPECT_NONFATAL_FAILURE(EXPECT_LT_INT(a, 2), 'Expected: (a) < (2), actual: 4 vs 2');
-	EXPECT_NONFATAL_FAILURE(EXPECT_GE_STRING(s, 'b'), 'Expected: (s) >= ($'b$'), actual: $'abd$' vs $'b$'');
+		// Arrange/Act/Assert
+	EXPECT_NONFATAL_FAILURE(EXPECT_NE_INT(4, int_value), 'Expected: (4) <> (int_value), actual: 4 vs 4');
+	EXPECT_NONFATAL_FAILURE(EXPECT_LT_INT(int_value, 2), 'Expected: (int_value) < (2), actual: 4 vs 2');
+	EXPECT_NONFATAL_FAILURE(EXPECT_GE_STRING(str_value, 'b'), 'Expected: (str_value) >= ($'b$'), actual: $'abd$' vs $'b$'');
+
 	// Fact: TRUE/FALSE print the condition, its value and the expected value.
+		// Arrange/Act/Assert
 	EXPECT_NONFATAL_FAILURE(EXPECT_TRUE(flag), 'Value of: flag');
 	EXPECT_NONFATAL_FAILURE(EXPECT_TRUE(flag), '  Actual: false');
 	EXPECT_NONFATAL_FAILURE(EXPECT_FALSE(not flag), 'Expected: false');
+
 	// Fact: NEAR prints the difference and the tolerance.
 	// (The text of an LREAL value differs between the targets, for example 0.5
 	// on jier and 5.00000000000000e-01 on OMRON, so it comes from lreal_to_string.)
-	EXPECT_NONFATAL_FAILURE(EXPECT_NEAR(1.5, x, 0.1), jiec_concat('The difference between 1.5 and x is ', lreal_to_string(0.5), ', which exceeds '));
-	EXPECT_NONFATAL_FAILURE(EXPECT_NEAR(1.5, x, 0.1), jiec_concat('x evaluates to ', lreal_to_string(x), ', and'));
+		// Arrange/Act/Assert
+	EXPECT_NONFATAL_FAILURE(EXPECT_NEAR(1.5, lreal_value, 0.1), jiec_concat('The difference between 1.5 and lreal_value is ', lreal_to_string(0.5), ', which exceeds '));
+	EXPECT_NONFATAL_FAILURE(EXPECT_NEAR(1.5, lreal_value, 0.1), jiec_concat('lreal_value evaluates to ', lreal_to_string(lreal_value), ', and'));
+
 	// Fact: the ULP comparisons say so.
-	EXPECT_NONFATAL_FAILURE(EXPECT_DOUBLE_EQ(1.1, x), '  1.1');
-	EXPECT_NONFATAL_FAILURE(EXPECT_FLOAT_EQ(1.5, r), jiec_concat('    Which is: ', lreal_to_string(1.0)));
+		// Arrange/Act/Assert
+	EXPECT_NONFATAL_FAILURE(EXPECT_DOUBLE_EQ(1.1, lreal_value), '  1.1');
+	EXPECT_NONFATAL_FAILURE(EXPECT_FLOAT_EQ(1.5, real_value), jiec_concat('    Which is: ', lreal_to_string(1.0)));
+
 	// Fact: the message is printed, and ADD_FAILURE prints Failed.
-	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_INT(5, a, 'the message'), 'the message');
+		// Arrange/Act/Assert
+	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_INT(5, int_value, 'the message'), 'the message');
 	EXPECT_NONFATAL_FAILURE(ADD_FAILURE('added'), 'added');
 	EXPECT_NONFATAL_FAILURE(ADD_FAILURE(), 'Failed');
+
 	// Fact: captured failures are not counted.
+		// Arrange/Act/Assert
 	EXPECT_FALSE(HAS_FAILURE());
 END_TEST_S
 
@@ -92,21 +107,32 @@ TEST_S(test_fatal_failure_in_helper)
 		ok: bool;
 	end
 	// Fact: EXPECT_FATAL_FAILURE checks the fatal failure of a helper, which is then not counted.
+		// Arrange/Act/Assert
 	EXPECT_FATAL_FAILURE(ok := test_helper_check_positive(-1), 'value must be positive');
 	EXPECT_FATAL_FAILURE(ok := test_helper_check_positive(-1), 'Expected: (value) > (0), actual: -1 vs 0');
 	EXPECT_FALSE(HAS_FATAL_FAILURE());
 	EXPECT_FALSE(ok);
+
 	// Fact: EXPECT_NONFATAL_FAILURE checks the non-fatal failure of a helper.
+		// Arrange/Act/Assert
 	EXPECT_NONFATAL_FAILURE(ok := test_helper_add_failure(), 'from the helper');
+
 	// Fact: a helper without a failure passes EXPECT_NO_FATAL_FAILURE and ASSERT_NO_FATAL_FAILURE.
+		// Arrange/Act/Assert
 	EXPECT_NO_FATAL_FAILURE(ok := test_helper_check_positive(1));
 	ASSERT_NO_FATAL_FAILURE(ok := test_helper_check_positive(2), 'not reached');
 	EXPECT_TRUE(ok);
+
 	// Fact: a fatal failure captured inside the statement is not a new fatal failure for EXPECT_NO_FATAL_FAILURE.
+		// Arrange/Act/Assert
 	EXPECT_NO_FATAL_FAILURE(EXPECT_FATAL_FAILURE(ok := test_helper_check_positive(-1), 'positive'));
+
 	// Fact: an empty text is contained in any failure.
+		// Arrange/Act/Assert
 	EXPECT_NONFATAL_FAILURE(ADD_FAILURE(), '');
+
 	// Fact: a non-fatal failure is not a fatal one for ASSERT_NO_FATAL_FAILURE.
+		// Arrange/Act/Assert
 	EXPECT_NONFATAL_FAILURE(ASSERT_NO_FATAL_FAILURE(ok := test_helper_add_failure()), 'from the helper');
 	EXPECT_FALSE(HAS_FAILURE());
 END_TEST_S
@@ -116,9 +142,11 @@ TEST_S(test_fatal_failure_checks)
 		jt: JiecTest_t;
 	end
 	// Fact: JiecTest_hasFatalFailure and JiecTest_hasNonfatalFailure count the failures of the active test.
+		// Arrange
 	JiecTest_initialize(jt);
 	JiecTest_activate(jt);
 	jt.tmp_is_single_cycle := true;
+		// Act/Assert
 	EXPECT_FALSE(JiecTest_hasFatalFailure(jt));
 	EXPECT_FALSE(JiecTest_hasNonfatalFailure(jt));
 	JiecTest_beginCapture(self:=jt, substr:='x', file:='', line:=0);
@@ -129,18 +157,22 @@ TEST_S(test_fatal_failure_checks)
 	EXPECT_EQ_INT(0, jt.num_of_failures);
 
 	// Fact: JiecTest_abort ends the test in its body, but not in a helper.
+		// Act/Assert
 	JiecTest_abort(self:=jt, in_helper:=true);
 	EXPECT_TRUE(JiecTest_isActive(jt));
 	JiecTest_abort(self:=jt, in_helper:=false);
 	EXPECT_FALSE(JiecTest_isActive(jt));
 
 	// Fact: JiecTest_beginTest clears the failure counts, the marks and the capture.
+		// Arrange
 	jt.tmp_fatal_failures := 2;
 	jt.tmp_nonfatal_failures := 3;
 	jt.tmp_fatal_mark_depth := 4;
 	jt.tmp_capturing := true;
 	jt.tmp_capture_rejected := 1;
+		// Act
 	JiecTest_beginTest(jt);
+		// Assert
 	EXPECT_EQ_INT(0, jt.tmp_fatal_failures);
 	EXPECT_EQ_INT(0, jt.tmp_nonfatal_failures);
 	EXPECT_EQ_INT(0, jt.tmp_fatal_mark_depth);
@@ -150,37 +182,58 @@ END_TEST_S
 
 TEST_S(test_array_and_substring)
 	var
-		a: array[0..3] of dint := [1, 2, 3, 4];
-		b: array[0..3] of dint := [1, 2, 3, 4];
-		c: array[0..3] of dint := [1, 2, 9, 4];
+		base_values: array[0..3] of dint := [1, 2, 3, 4];
+		equal_values: array[0..3] of dint := [1, 2, 3, 4];
+		changed_values: array[0..3] of dint := [1, 2, 9, 4];
 		names: array[0..1] of string[16] := ['ab', 'cd'];
 		others: array[0..1] of string[16] := ['ab', 'ce'];
-		r: array[0..1] of real := [0.1, 0.2];
-		s: string[32] := 'hello world';
-		rr: array[0..1] of real := [0.1, 0.3];
+		real_values: array[0..1] of real := [0.1, 0.2];
+		greeting: string[32] := 'hello world';
+		changed_real_values: array[0..1] of real := [0.1, 0.3];
+{#if not _MITSUBISHI}
+		durations: array[0..1] of time := [time#1s, time#250ms];
+		same_durations: array[0..1] of time := [time#1s, time#250ms];
+		other_durations: array[0..1] of time := [time#1s, time#251ms];
+{#endif}
 		ok: bool;
 	end
 	// Fact: equal arrays pass, also when only the first n elements are compared.
-	EXPECT_EQ_ARRAY_DINT(a, b, 4);
-	EXPECT_EQ_ARRAY_DINT(a, c, 2);
-	EXPECT_EQ_ARRAY_DINT(a, c, 0);
-	EXPECT_EQ_ARRAY_REAL(r, r, 2);
+		// Arrange/Act/Assert
+	EXPECT_EQ_ARRAY_DINT(base_values, equal_values, 4);
+	EXPECT_EQ_ARRAY_DINT(base_values, changed_values, 2);
+	EXPECT_EQ_ARRAY_DINT(base_values, changed_values, 0);
+	EXPECT_EQ_ARRAY_REAL(real_values, real_values, 2);
 	ASSERT_EQ_ARRAY_STRING(names, names, 2);
+{#if not _MITSUBISHI}
+
+	// Fact: EXPECT_EQ_ARRAY_TIME and ASSERT_EQ_ARRAY_TIME compare durations element by element.
+		// Arrange/Act/Assert
+	EXPECT_EQ_ARRAY_TIME(durations, same_durations, 2);
+	ASSERT_EQ_ARRAY_TIME(durations, same_durations, 2);
+	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_ARRAY_TIME(durations, other_durations, 2), '  other_durations[1]');
+	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_ARRAY_TIME(durations, other_durations, 2), 'Which is: T#251ms');
+{#endif}
+
 	// Fact: the first element that differs is reported with its index.
-	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_ARRAY_DINT(a, c, 4), '  c[2]');
-	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_ARRAY_DINT(a, c, 4), '    Which is: 9');
-	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_ARRAY_DINT(a, c, 4, 'more'), 'The arrays differ first at index 2. more');
+		// Arrange/Act/Assert
+	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_ARRAY_DINT(base_values, changed_values, 4), '  changed_values[2]');
+	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_ARRAY_DINT(base_values, changed_values, 4), '    Which is: 9');
+	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_ARRAY_DINT(base_values, changed_values, 4, 'more'), 'The arrays differ first at index 2. more');
 	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_ARRAY_STRING(names, others, 2), 'Which is: $'ce$'');
-	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_ARRAY_REAL(r, rr, 2), '  rr[1]');
+	EXPECT_NONFATAL_FAILURE(EXPECT_EQ_ARRAY_REAL(real_values, changed_real_values, 2), '  changed_real_values[1]');
+
 	// Fact: ASSERT_EQ_ARRAY_* fails fatally.
+		// Arrange/Act/Assert
 	EXPECT_FATAL_FAILURE(ok := test_helper_assert_arrays(), 'The arrays differ first at index 1.');
+
 	// Fact: EXPECT_STR_CONTAINS finds a substring; an empty one is always contained.
-	EXPECT_STR_CONTAINS(s, 'o w');
-	EXPECT_STR_CONTAINS(s, '');
-	ASSERT_STR_CONTAINS(s, 'hello');
-	EXPECT_NONFATAL_FAILURE(EXPECT_STR_CONTAINS(s, 'xyz'), 'Expected: has substring $'xyz$'');
-	EXPECT_NONFATAL_FAILURE(EXPECT_STR_CONTAINS(s, 'xyz'), '  Actual: $'hello world$'');
-	EXPECT_NONFATAL_FAILURE(EXPECT_STR_CONTAINS(s, 'xyz', 'with a message'), 'with a message');
+		// Arrange/Act/Assert
+	EXPECT_STR_CONTAINS(greeting, 'o w');
+	EXPECT_STR_CONTAINS(greeting, '');
+	ASSERT_STR_CONTAINS(greeting, 'hello');
+	EXPECT_NONFATAL_FAILURE(EXPECT_STR_CONTAINS(greeting, 'xyz'), 'Expected: has substring $'xyz$'');
+	EXPECT_NONFATAL_FAILURE(EXPECT_STR_CONTAINS(greeting, 'xyz'), '  Actual: $'hello world$'');
+	EXPECT_NONFATAL_FAILURE(EXPECT_STR_CONTAINS(greeting, 'xyz', 'with a message'), 'with a message');
 	EXPECT_FALSE(HAS_FAILURE());
 END_TEST_S
 
@@ -190,15 +243,20 @@ TEST_S(test_generic_eq)
 		ok: bool;
 	end
 	// Fact: EXPECT_EQ / ASSERT_EQ compare values with =, also enumeration values.
+		// Arrange/Act/Assert
 	EXPECT_EQ(TestPumpState#Running, state_value);
 	ASSERT_EQ(TestPumpState#Running, state_value, 'with a message');
 	EXPECT_EQ(3, 1 + 2);
+
 	// Fact: a failure shows the source texts of the two values (not the values).
+		// Arrange/Act/Assert
 	EXPECT_NONFATAL_FAILURE(EXPECT_EQ(TestPumpState#Faulted, state_value), 'Expected equality of these values:');
 	EXPECT_NONFATAL_FAILURE(EXPECT_EQ(TestPumpState#Faulted, state_value), '  TestPumpState#Faulted');
 	EXPECT_NONFATAL_FAILURE(EXPECT_EQ(TestPumpState#Faulted, state_value), '  state_value');
 	EXPECT_NONFATAL_FAILURE(EXPECT_EQ(TestPumpState#Faulted, state_value, 'with a message'), 'with a message');
+
 	// Fact: ASSERT_EQ fails fatally.
+		// Arrange/Act/Assert
 	EXPECT_FATAL_FAILURE(ok := test_helper_assert_generic_eq(), '  TestPumpState#Stopped');
 	EXPECT_FALSE(HAS_FAILURE());
 END_TEST_S
@@ -215,17 +273,25 @@ TEST_S(test_tolerant_arrays)
 	end
 	sums[0] := 0.1 + 0.2;
 	sums[1] := 1.0;
+
 	// Fact: EXPECT_NEAR_ARRAY passes when every pair of elements is within the error.
+		// Arrange/Act/Assert
 	EXPECT_NEAR_ARRAY(expected_values, near_values, 3, 0.25);
 	ASSERT_NEAR_ARRAY(expected_values, far_values, 2, 0.25);
 	EXPECT_NEAR_ARRAY(real_values, other_real_values, 2, 0.25);
+
 	// Fact: it goes on after elements that differ within the error, and reports the first one that is not.
+		// Arrange/Act/Assert
 	EXPECT_NONFATAL_FAILURE(EXPECT_NEAR_ARRAY(expected_values, far_values, 3, 0.25), jiec_concat('The difference between expected_values[2] and far_values[2] is ', lreal_to_string(6.0), ','));
 	EXPECT_NONFATAL_FAILURE(EXPECT_NEAR_ARRAY(expected_values, far_values, 3, 0.25, 'more'), 'The arrays differ first at index 2. more');
 	EXPECT_NONFATAL_FAILURE(EXPECT_NEAR_ARRAY(expected_values, near_values, 3, 0.125), 'The arrays differ first at index 1.');
+
 	// Fact: a negative error fails as with EXPECT_NEAR, also when the arrays are equal.
+		// Arrange/Act/Assert
 	EXPECT_NONFATAL_FAILURE(EXPECT_NEAR_ARRAY(expected_values, expected_values, 3, -1.0), 'must not be negative');
+
 	// Fact: EXPECT_DOUBLE_EQ_ARRAY / EXPECT_FLOAT_EQ_ARRAY accept elements within 4 ULPs.
+		// Arrange/Act/Assert
 	EXPECT_NE_LREAL(exact_values[0], sums[0]);
 	EXPECT_DOUBLE_EQ_ARRAY(exact_values, sums, 2);
 	ASSERT_DOUBLE_EQ_ARRAY(exact_values, sums, 2);
@@ -252,14 +318,19 @@ TEST_S(test_trace_and_log)
 		ok: bool;
 	end
 	// Fact: a failure inside SCOPED_TRACE shows the text of the trace; nested traces are all shown.
+		// Arrange/Act/Assert
 	EXPECT_NONFATAL_FAILURE(SCOPED_TRACE('the outer trace', ok := test_helper_add_failure()), 'JiecUnit trace:');
 	EXPECT_NONFATAL_FAILURE(SCOPED_TRACE('the outer trace', ok := test_helper_add_failure()), ': the outer trace');
 	EXPECT_NONFATAL_FAILURE(SCOPED_TRACE('the outer trace', ok := test_helper_traced_failure()), ': inner trace');
 	EXPECT_NONFATAL_FAILURE(SCOPED_TRACE('the outer trace', ok := test_helper_traced_failure()), ': the outer trace');
+
 	// Fact: a statement without a failure leaves nothing behind.
+		// Arrange/Act/Assert
 	SCOPED_TRACE('no failure', ok := test_helper_check_positive(1));
 	EXPECT_EQ_DINT(0, g_jiectest.tmp_trace_depth);
+
 	// Fact: JIECUNIT_LOG is not a failure.
+		// Arrange/Act/Assert
 	JIECUNIT_LOG('a line from test_trace_and_log');
 	EXPECT_FALSE(HAS_FAILURE());
 END_TEST_S
