@@ -42,7 +42,7 @@ with "?".
 
 Usage:
   python scripts/jiecunit_to_junit.py output.txt -o result.xml
-  jiecc --run test/test.iec -I. -Isys | python scripts/jiecunit_to_junit.py - -o result.xml
+  set -o pipefail; jiecc --run test/test.iec -I. -Isys | python scripts/jiecunit_to_junit.py - -o result.xml
   python scripts/jiecunit_to_junit.py --self-test
 """
 import argparse
