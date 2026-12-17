@@ -25,9 +25,11 @@ The XML is written even when the input is incomplete. A problem with the run
 tests, a fatal registration error, an overflowed console buffer whose lines
 may be missing) is reported as an <error> of the test case "(run)" in the
 test suite "JiecUnit", and makes the exit code 1. The exit code is 0 for a
-complete run, and 2 for a usage error, an input file that cannot be read or
-an output file that cannot be written. The XML is UTF-8 with LF line endings,
-also when it is written to the standard output.
+complete run, also when tests of it failed, and 2 for a usage error, an input
+file that cannot be read or an output file that cannot be written. The result
+of the tests is the exit code of `jiecc --run`, which a pipe hides (use
+`set -o pipefail` in bash, or write the output to a file first). The XML is
+UTF-8 with LF line endings, also when it is written to the standard output.
 The output of a run with JIECUNIT_BRIEF (announced by its "Note: JiecUnit
 brief output" line before the "Running" line) is not converted: it has no
 lines of the passed tests, and the lines of a failure come before the name of

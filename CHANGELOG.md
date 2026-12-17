@@ -11,6 +11,7 @@
   - `src/jiectest_validate_ulp.iec` の `JiecTest_almostEquals` の入力 `a`・`b` を `first_value`・`second_value` に、`JiecTest_pow2` の入力 `n` を `exponent` にしました。両方の関数の内部の変数（`x`・`y`・`m`・`i`・`k`）も改名しました。
 - `sys/sys.iec` のマクロ `inc(v)`・`dec(v)` を削除しました。利用者の変数や POU の名前と重なりうるためです。JiecUnit の中では `v := v + 1` / `v := v - 1` と書きます。テストで使っている場合は、同じように書き換えてください。
 - `_JIEC_TESTNAMES_LIST_` に書けるテストの数を、`MAX_TESTS` - 1 個（`MAX_TESTS` の上限 512 では 511 個）までにしました。`MAX_TESTS` と同じ数を書くと、前処理のエラーになります（`JiecUnit: _JIEC_TESTNAMES_LIST_ must have fewer names than MAX_TESTS.`）。同じ数だと、`_JIECTESTNAMES_` の初期値の残りを埋める `(MAX_TESTS - n)('')` の繰り返しが 0 になり（XML では `repetitionValue="0"`）、jier は受け付けますが、PLC メーカーのツールは受け付けないと考えられるためです（確かめてはいません）。配列の大きさと変数の名前は変わりません。ゴールデンのケース `test/golden/max_tests_equal.iec` を足しました。
+- 定義の数と照合した `_JIEC_TESTNAMES_LIST_` より後ろに `TEST_S` / `TEST_M` を書くと、前処理のエラーになります（`JiecUnit: a TEST_S/TEST_M is defined after DEFINE_CONFIGURATION(_JIEC_TESTNAMES_LIST_(...)) ...`）。これまでは照合が一覧の時点で終わるため、後ろのテストは黙って実行されず、全テスト合格・終了コード 0 になっていました。一覧をすべての定義の後ろへ移してください。一覧をすべての定義より前に書く 7.x までの形は、これまでどおり照合なしで動きます。`JIECUNIT_NO_TEST_COUNT_CHECK` でこの検査も止まります。ゴールデンのケース `test/golden/count_defined_after_list.iec` を足しました。
 
 ### 新機能 / New features
 

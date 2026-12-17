@@ -1,0 +1,17 @@
+// A test defined after a list that passed the count check stops the
+// preprocessor: the list cannot name it, so it would silently not run.
+{#include <jiecunit.iec>}
+
+TEST_S(test_listed)
+	EXPECT_TRUE(true);
+END_TEST_S
+
+DEFINE_CONFIGURATION(
+	_JIEC_TESTNAMES_LIST_(
+		test_listed
+	)
+)
+
+TEST_S(test_after_list)
+	FAIL('must not be skipped silently');
+END_TEST_S
