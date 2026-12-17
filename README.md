@@ -710,7 +710,7 @@ Standardライブラリが追加されます。
 * [CONTRIBUTING.md](./CONTRIBUTING.md)：貢献の流れ、コーディング規約（命名規則・フォーマット・テストの書き方など）、バージョン管理の運用ルール。
 * [CHANGELOG.md](./CHANGELOG.md)：変更履歴。
 * [SECURITY.md](./SECURITY.md)：セキュリティポリシー。脆弱性の報告方法。
-* [.githubディレクトリ](./.github/)：GitHub Actionsの設定（workflows/ci.yml）とDependabotの設定。CIのテストジョブはWindows（jiecc.zip）とLinux（jiecc.tgz）の両方で実行し、それぞれ、手元と同じ`scripts/run_tests.py`（オプションなし）を実行する。全スイートのコンパイル、jier（`jiecc --run`）によるテスト実行、マクロ展開の一致検証、ゴールデン出力の比較、スクリプトの自己テストのどれかが失敗すると、ワークフローは失敗する（ジョブは30分で打ち切る）。
+* [.githubディレクトリ](./.github/)：GitHub Actionsの設定（workflows/ci.yml）とDependabotの設定。CIのテストジョブは、版を決めたjiecc（`ci.yml`の`JIECC_VERSION`。SHA-256が違えば失敗する）を取得してWindowsとLinuxの両方で実行する。毎週の実行だけは最新のjiecc（jiecc.zipとjiecc.tgz）を使う。どちらの環境でも、それぞれ、手元と同じ`scripts/run_tests.py`（オプションなし）を実行する。全スイートのコンパイル、jier（`jiecc --run`）によるテスト実行、マクロ展開の一致検証、ゴールデン出力の比較、スクリプトの自己テストのどれかが失敗すると、ワークフローは失敗する（ジョブは30分で打ち切る）。
 * [LICENSE](./LICENSE)：ライセンス情報。
 * [VERSION](./VERSION)：バージョン管理用ファイル。
 

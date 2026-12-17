@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
+  # The other runs use a fixed version of Jiecc (JIECC_VERSION below). The weekly
+  # run uses the latest published one, to notice a change that breaks the tests.
+  schedule:
+    - cron: "37 3 * * 1"
 
 permissions:
   contents: read
@@ -51,10 +55,12 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            archive: jiecc.zip
+            archive: zip
+            sha256: c96a4c6b8cb90ddfc83cdf1d091ec80bb1c58190ddb02b3e17dfebf4e904d2db
             exe: jiecc.exe
           - os: ubuntu-latest
-            archive: jiecc.tgz
+            archive: tgz
+            sha256: 748c503c37bf0f905a34957f50f099a5f752b50862ddda18ee251f1fe596264a
             exe: jiecc
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,22 +69,30 @@ jobs:
         with:
           python-version: "3.x"
 
-      # The latest builds of Jiecc are published only as unversioned URLs
-      # (jiecc.zip for Windows, jiecc.tgz for Linux), so the Jiecc version used
-      # by CI follows the latest release.
-      # Any failure to download or extract stops the job (no fallback).
+      # To update Jiecc: the version here and the two hashes above
+      # (https://www.graviness.com/iec_61131-3/jiecc.<version>.<zip|tgz>.sha256).
+      # Any failure to download, check or extract stops the job (no fallback).
       - name: Download Jiecc
         shell: pwsh
         env:
+          JIECC_VERSION: "9.12.0"
           JIECC_ARCHIVE: ${{ matrix.archive }}
+          JIECC_SHA256: ${{ matrix.sha256 }}
           JIECC_EXE_NAME: ${{ matrix.exe }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $archive = Join-Path $env:RUNNER_TEMP $env:JIECC_ARCHIVE
+          $latest = $env:GITHUB_EVENT_NAME -eq 'schedule'
+          $name = if ($latest) { "jiecc.$env:JIECC_ARCHIVE" } else { "jiecc.$env:JIECC_VERSION.$env:JIECC_ARCHIVE" }
+          $archive = Join-Path $env:RUNNER_TEMP "jiecc.$env:JIECC_ARCHIVE"
           $dir = Join-Path $env:RUNNER_TEMP 'jiecc'
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          Invoke-WebRequest -Uri "https://www.graviness.com/iec_61131-3/$env:JIECC_ARCHIVE" -OutFile $archive
-          if ($env:JIECC_ARCHIVE -like '*.zip') {
+          Write-Host "Downloading $name"
+          Invoke-WebRequest -Uri "https://www.graviness.com/iec_61131-3/$name" -OutFile $archive
+          if (-not $latest) {
+            $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+            if ($actual -ne $env:JIECC_SHA256) { throw "$name has the SHA-256 $actual, expected $env:JIECC_SHA256" }
+          }
+          if ($env:JIECC_ARCHIVE -eq 'zip') {
             Expand-Archive -LiteralPath $archive -DestinationPath $dir -Force
           } else {
             tar -xzf $archive -C $dir
