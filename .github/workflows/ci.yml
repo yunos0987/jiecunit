@@ -70,7 +70,8 @@ jobs:
           python-version: "3.x"
 
       # To update Jiecc: the version here and the two hashes above
-      # (https://www.graviness.com/iec_61131-3/jiecc.<version>.<zip|tgz>.sha256).
+      # (the SHA-256 of
+      # https://www.graviness.com/iec_61131-3/histories/jiecc.<version>.<zip|tgz>).
       # Any failure to download, check or extract stops the job (no fallback).
       - name: Download Jiecc
         shell: pwsh
@@ -82,7 +83,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $latest = $env:GITHUB_EVENT_NAME -eq 'schedule'
-          $name = if ($latest) { "jiecc.$env:JIECC_ARCHIVE" } else { "jiecc.$env:JIECC_VERSION.$env:JIECC_ARCHIVE" }
+          $name = if ($latest) { "jiecc.$env:JIECC_ARCHIVE" } else { "histories/jiecc.$env:JIECC_VERSION.$env:JIECC_ARCHIVE" }
           $archive = Join-Path $env:RUNNER_TEMP "jiecc.$env:JIECC_ARCHIVE"
           $dir = Join-Path $env:RUNNER_TEMP 'jiecc'
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
