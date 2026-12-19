@@ -111,20 +111,36 @@ def output_stems(suites):
     a/test.iec and b/test.iec), compiling them in parallel into one directory
     would write the same file; those suites use their path without the
     extension instead, with each path separator (and drive colon) replaced by
-    "__" (for example a__test)."""
+    "__" (for example a__test). A name made that way can be the name of
+    another suite (a__test.iec next to a/test.iec and b/test.iec): the suite
+    that keeps its file name keeps the name, and "__2", "__3", ... is added
+    to the others, in the order of their paths, until no two different
+    suites have the same name."""
     normalized = {}
     for suite in suites:
         normalized[suite] = os.path.normpath(suite)
     owners = {}
     for suite, path in normalized.items():
         owners.setdefault(_suite_stem(suite), set()).add(path)
-    stems = {}
+    by_path = {}
+    derived = set()
     for suite, path in normalized.items():
         stem = _suite_stem(suite)
         if len(owners[stem]) > 1:
             stem = re.sub(r'[\\/:]+', '__', os.path.splitext(path)[0]).strip('_')
-        stems[suite] = stem
-    return stems
+            derived.add(path)
+        by_path[path] = stem
+    used = set()
+    # The suites that keep their file name come first, so that they keep it.
+    for path in sorted(by_path, key=lambda p: (p in derived, p)):
+        stem = by_path[path]
+        number = 1
+        while stem in used:
+            number += 1
+            stem = '{}__{}'.format(by_path[path], number)
+        used.add(stem)
+        by_path[path] = stem
+    return {suite: by_path[path] for suite, path in normalized.items()}
 
 
 def compile_suite(jiecc, root, suite, target, outdir, timeout, flags, stem=None):
@@ -298,6 +314,10 @@ def self_test():
     stems = output_stems(['test/test.iec', 'test/../test/test.iec'])
     if len(set(stems.values())) != 1 or stems['test/test.iec'] != 'test':
         failed.append('the same suite written twice must keep its name: {!r}'.format(stems))
+    # A name made from the path must not be the name of another suite.
+    stems = output_stems(['a/test.iec', 'b/test.iec', 'a__test.iec'])
+    if len(set(stems.values())) != 3 or stems['a__test.iec'] != 'a__test' or stems['b/test.iec'] != 'b__test':
+        failed.append('a name made from the path collides with another suite: {!r}'.format(stems))
     # The JUnit files of two suites with the same file name must not overwrite
     # each other.
     stems = output_stems(['a/test.iec', 'b/test.iec'])
