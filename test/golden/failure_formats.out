@@ -3,37 +3,37 @@
 test/golden/failure_formats.iec:11: Failure
 Expected equality of these values:
   5
-  a
+  int_value
     Which is: 4
 test/golden/failure_formats.iec:12: Failure
 Expected equality of these values:
   SZ
     Which is: 100
-  a + 1
+  int_value + 1
     Which is: 5
 with a message
 test/golden/failure_formats.iec:13: Failure
 Expected equality of these values:
   'abc'
-  s
+  str_value
     Which is: 'abd'
 test/golden/failure_formats.iec:14: Failure
 Expected equality of these values:
   'it$'s'
-  s
+  str_value
     Which is: 'abd'
 [ FAILED ] test_eq (n/a)
 [ RUN    ] test_ne_and_cmp
 test/golden/failure_formats.iec:21: Failure
-Expected: (3) <> (a), actual: 3 vs 3
+Expected: (3) <> (int_value), actual: 3 vs 3
 test/golden/failure_formats.iec:22: Failure
-Expected: (a) < (2), actual: 3 vs 2
+Expected: (int_value) < (2), actual: 3 vs 2
 test/golden/failure_formats.iec:23: Failure
-Expected: (a) <= (2), actual: 3 vs 2
+Expected: (int_value) <= (2), actual: 3 vs 2
 test/golden/failure_formats.iec:24: Failure
-Expected: (a) >= (4), actual: 3 vs 4
+Expected: (int_value) >= (4), actual: 3 vs 4
 test/golden/failure_formats.iec:25: Failure
-Expected: (a) > (4), actual: 3 vs 4
+Expected: (int_value) > (4), actual: 3 vs 4
 [ FAILED ] test_ne_and_cmp (n/a)
 [ RUN    ] test_bool
 test/golden/failure_formats.iec:32: Failure
@@ -52,14 +52,14 @@ Expected equality of these values:
   0.1 + 0.2
     Which is: 0.30000000000000004
 test/golden/failure_formats.iec:43: Failure
-The difference between 1.5 and x is 0.5, which exceeds 0.1, where
+The difference between 1.5 and lreal_value is 0.5, which exceeds 0.1, where
 1.5 evaluates to 1.5,
-x evaluates to 1.0, and
+lreal_value evaluates to 1.0, and
 0.1 evaluates to 0.1.
 test/golden/failure_formats.iec:44: Failure
-The difference between 1.5 and x is 0.5, which exceeds 0.1 * max(|1.5|, |x|) = 0.15000000000000002, where
+The difference between 1.5 and lreal_value is 0.5, which exceeds 0.1 * max(|1.5|, |lreal_value|) = 0.15000000000000002, where
 1.5 evaluates to 1.5,
-x evaluates to 1.0, and
+lreal_value evaluates to 1.0, and
 0.1 evaluates to 0.1.
 [ FAILED ] test_float (n/a)
 [ RUN    ] test_fail_and_add_failure

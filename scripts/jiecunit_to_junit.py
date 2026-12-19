@@ -25,7 +25,11 @@ The XML is written even when the input is incomplete. A problem with the run
 tests, a fatal registration error, an overflowed console buffer whose lines
 may be missing) is reported as an <error> of the test case "(run)" in the
 test suite "JiecUnit", and makes the exit code 1. The exit code is 0 for a
-complete run, and 2 for a usage error or an input file that cannot be read.
+complete run, also when tests of it failed, and 2 for a usage error, an input
+file that cannot be read or an output file that cannot be written. The result
+of the tests is the exit code of `jiecc --run`, which a pipe hides (use
+`set -o pipefail` in bash, or write the output to a file first). The XML is
+UTF-8 with LF line endings, also when it is written to the standard output.
 The output of a run with JIECUNIT_BRIEF (announced by its "Note: JiecUnit
 brief output" line before the "Running" line) is not converted: it has no
 lines of the passed tests, and the lines of a failure come before the name of
@@ -38,7 +42,7 @@ with "?".
 
 Usage:
   python scripts/jiecunit_to_junit.py output.txt -o result.xml
-  jiecc --run test/test.iec -I. -Isys | python scripts/jiecunit_to_junit.py - -o result.xml
+  set -o pipefail; jiecc --run test/test.iec -I. -Isys | python scripts/jiecunit_to_junit.py - -o result.xml
   python scripts/jiecunit_to_junit.py --self-test
 """
 import argparse
@@ -525,10 +529,19 @@ def main():
         default_class = args.classname or os.path.splitext(os.path.basename(args.input))[0]
     xml, problems = convert(text, default_class)
     if args.output:
-        with open(args.output, 'w', encoding='utf-8', newline='\n') as f:
-            f.write(xml)
+        try:
+            with open(args.output, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(xml)
+        except OSError as e:
+            print('error: cannot write {!r}: {}'.format(args.output, e.strerror or e), file=sys.stderr)
+            return 2
     else:
-        sys.stdout.write(xml)
+        # The XML declares UTF-8: write bytes, so that neither the encoding of
+        # the console (cp932 on Japanese Windows) nor its newline translation
+        # changes them.
+        sys.stdout.flush()
+        sys.stdout.buffer.write(xml.encode('utf-8'))
+        sys.stdout.buffer.flush()
     for p in problems:
         print('warning: ' + p, file=sys.stderr)
     return 1 if problems else 0

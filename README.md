@@ -78,7 +78,7 @@ DEFINE_CONFIGURATION(
 )
 ```
 
-* `DEFINE_CONFIGURATION(_JIEC_TESTNAMES_LIST_(...))` は、すべてのテストの定義の**後ろ**に 1 回だけ書きます。前処理の時点でテストの定義の数と一覧の名前の数を比べ、書き忘れがあればエラー（`PP91: JiecUnit: the number of TEST_S/TEST_M definitions differs ...`）で止めます。照合を止めるには `JIECUNIT_NO_TEST_COUNT_CHECK` を定義します。
+* `DEFINE_CONFIGURATION(_JIEC_TESTNAMES_LIST_(...))` は、すべてのテストの定義の**後ろ**に 1 回だけ書きます。前処理の時点でテストの定義の数と一覧の名前の数を比べ、書き忘れがあればエラー（`PP91: JiecUnit: the number of TEST_S/TEST_M definitions differs ...`）で止めます。照合した一覧より後ろにテストを定義したときも、エラー（`PP91: JiecUnit: a TEST_S/TEST_M is defined after ...`）で止めます。照合を止めるには `JIECUNIT_NO_TEST_COUNT_CHECK` を定義します。
 * 7.x までのように一覧を定義より**前**に書いても動きます（構成がテストプログラムを `extern program` で前方宣言します）。ただし、この形では照合をしないので、一覧に書き忘れたテストは黙って実行されません。
 * PLC では、`JiecUnitMain` と各テストプログラム（一覧に書いた名前のプログラム。スイートなら `suite_name`、フィクスチャなら `F_name`）を**同じタスク**に割り付け、`JiecUnitMain` を先頭（または末尾）に置きます。ヘルパーや `F_SetUp` / `F_TearDown` は関数なので、割り付けません。テストプログラムが JiecUnitMain の 1 サイクルの間に実行されなかったり、2 回以上実行されたりすると `[  ERROR ]` になります。
 
@@ -119,6 +119,7 @@ $ jiecc --run test/all_tests.iec -I jiecunit -I jiecunit/sys --cycle-time 10ms
 * テストのファイルは、相対パスで渡します。失敗の位置（`<ファイル>:<行>: Failure`）には、渡したパスがそのまま出ます。また、`FILENAME_MAX_SIZE`（既定 128）文字より長いパスでは、jier が `InterpreterFault: string length ... exceeds the declared type STRING[128]` で止まります。
 * `--cycle-time` は、タイマ（TON など）を使うテストのための指定です（[タイマを使うテスト](#タイマを使うテスト)）。
 * 終了コードは、すべて合格なら 0、失敗があれば 1 です。CI では終了コードで合否を判定し、必要なら出力を JUnit XML に変換します（[JUnit XML](#junit-xml)）。
+* `--max-cycles` を付けるときは、終了コードだけで判定しないでください。集計の前にこの上限で打ち切られた実行も、終了コードは 0 です。出力に集計の行（`[========] N tests ran.`）があることも確かめます。`scripts/jiecunit_to_junit.py` は、集計の無い出力に終了コード 1 を返します。
 * PLC で実行するときは、`--run` の代わりに `-t omron -o tests.xml` などで XML を作り、メーカーのツールに取り込みます（[単体テストのサンプルの実行方法](#単体テストのサンプルの実行方法)）。
 
 #### グローバル変数
@@ -404,7 +405,7 @@ Note: JIECUNIT_FAIL_FAST: the remaining 3 tests are skipped.
 
 | 名前 | 既定値 | 内容 |
 |---|---|---|
-| `MAX_TESTS` | 512（上限 512） | テストの数の上限 |
+| `MAX_TESTS` | 512（上限 512） | テストの数の上限。`_JIEC_TESTNAMES_LIST_` に書けるテストは `MAX_TESTS` - 1 個（最大 511 個）まで |
 | `TESTNAME_MAX_SIZE` / `FILENAME_MAX_SIZE` | 128 | テスト名／ファイル名の長さ |
 | `EXPRESSION_MAX_SIZE` | `STRING_MAX_SIZE` | 失敗に出す式のテキストの長さ（アサーションに書ける式の長さの上限） |
 | `JIECUNIT_TRACE_TEXT_MAX_SIZE` | 128 | `SCOPED_TRACE` の `text` を保持する長さ |
@@ -422,7 +423,7 @@ Note: JIECUNIT_FAIL_FAST: the remaining 3 tests are skipped.
 | `JIECUNIT_BRIEF` | （未定義） | 定義すると、成功したテストの行を出さない |
 | `JIECUNIT_FAIL_FAST` | （未定義） | 定義すると、最初の失敗の後のテストを実行せずにスキップにする |
 
-小さい PLC では、`MAX_TESTS` と `CONSOLE_MAX_ROWS` を小さくするとメモリを減らせます。`MAX_TESTS` を一覧のテストの数より小さくすると、前処理のエラーになります。
+小さい PLC では、`MAX_TESTS` と `CONSOLE_MAX_ROWS` を小さくするとメモリを減らせます。`MAX_TESTS` は一覧のテストの数より大きくしてください。一覧のテストの数以下だと、前処理のエラーになります（同じ数だと、初期値で残りを埋める `(MAX_TESTS - n)('')` の繰り返しが 0 になり、PLC メーカーのツールが受け付けないと考えられるためです）。
 
 ### JUnit XML
 
@@ -505,7 +506,7 @@ ADD_FAILURE('この時点で失敗として記録します');
   - 多すぎる場合（必須引数より後ろの余分な引数が16個以内）: `JIECUNIT_ASSERTION_TAKES_<lo>_OR_<hi>_ARGUMENTS`（`<lo>`・`<hi>`は正しい総引数数）という名前の構文エラー（`INVALID_SYNTAX`）になります。`jiecc -c`によるコンパイル時、`jiecc --run`による直接実行時のいずれでも、呼び出し元の行番号とともに終了コード1で検出されます。`jiecc -c`は中身が空（0バイト）のXMLファイルを残します。
   - 少なすぎる場合（例: `EXPECT_EQ_INT(1)`）: 必須引数が名前付きで宣言されているため、プリプロセッサが`PP34: Argument count mismatch; 'EXPECT_EQ_INT: expected 2-16777215, got 1'`のようなエラーを呼び出し元の行番号とともに報告します。引用部分は`マクロ名: expected <必要数>, got <実際の数>`の形式です。`16777215`はプリプロセッサ上の「上限なし」を表す内部値で、実際の上限は上記の構文エラー側で検出されます。同一ファイル内に複数あっても最初の1件で打ち切られます。プリプロセッサ（jiepp）が失敗すると後続の処理を行わず、続けて`EXTERNAL_TOOL_ERROR`（`jiepp.exe failed with exit code 1`）を報告して終了コード1で終了します。XMLファイルは出力されません（`jiecc --run`も同じです）。`python scripts/run_tests.py`は、終了コードに加えてstderrの`error:`行も検出して失敗として扱います。
   - 引数を1つも書かなかった場合（例: `EXPECT_FALSE()`）: 空の引数1個として展開されるため、呼び出し元の行で`','; INVALID_SYNTAX`が報告され、`jiecc -c`・`jiecc --run`とも終了コード1で終了します。`jiecc -c`は中身が空（0バイト）のXMLファイルを残します。
-  - 必須引数より後ろの余分な引数が17個以上ある場合: `jiecc -c`はエラーを出さず終了コード0で**正常なXML**を生成してしまいます。この間違いは`jiecc --run`実行時の`UNDEFINED_SYMBOL`エラー（`_JIECUNIT_OPTMSG_18`のような内部シンボル名を含む。終了コード1）でのみ検出されます。
+  - 必須引数より後ろの余分な引数が17個以上ある場合: `jiecc -c`はエラーを出さず終了コード0で**正常なXML**を生成してしまいます。この間違いは`jiecc --run`実行時の`UNDEFINED_SYMBOL`エラー（`_JIECUNIT_OPTMSG_17`のような内部シンボル名を含む。終了コード1）でのみ検出されます。
 - 値引数の直後に置く最後の省略可能な引数（`EXPECT_TRUE`・`EXPECT_FALSE`なら2番目、`EXPECT_EQ_*`などの2値比較系は3番目、`EXPECT_NEAR`・`EXPECT_NEAR_REL`のような3値比較系は4番目、`FAIL`・`ADD_FAILURE`なら1番目の引数）は、常にSTRINGのメッセージとして解釈されます。数値やBOOLを渡してしまっても`jiecc -c`では検出されず、実行時に型不一致で停止するため注意してください（例: 許容誤差のつもりで`EXPECT_NEAR`ではなく`EXPECT_EQ_INT(a, b, tol)`のように書いてしまうミスに注意）。
 - `SKIP_TEST(reason)`の理由は、スキップした事実を記録に残すため省略できません。
 - `python scripts/check_macro_expansion.py`で、この省略可能引数の展開結果と`_MSG`版の展開結果が一致することを検証できます。
@@ -520,7 +521,7 @@ JiecUnitのサンプル単体テストを実行するには、以下の環境が
   * `jiecc --run`（jierインタプリタによる直接実行）や`scripts/run_tests.py`も、Jiecc 9.4.0以降を使用します。
   * JiecUnitは、Jiecc 9.4.0未満では`{#error}`でコンパイルを止めます。
   * Jiecc 9.10.0のjierで実行するには、JiecUnit 8.4.0以降が要ります。JiecUnit 8.2.0以前は、Jiecc 9.10.0のjierでは`bool_to_string`が`DUPLICATE_SYMBOL`になり、実行できません。
-  * Jiecc 9.10.0で、`scripts/run_tests.py`のすべての検査が通ることを確認しています（WindowsとLinux）。Jiecc 9.8.0（Windows）でも、すべての検査が通ります。Jiecc 9.6.0では、ゴールデン出力の比較（`test/golden`）の4件が一致しません。
+  * Jiecc 9.10.0で、`scripts/run_tests.py`のすべての検査が通ることを確認しています（WindowsとLinux）。Jiecc 9.8.0（Windows）、Jiecc 9.12.0（Windows）、jiepp 1.8.0 を同梱する Jiecc 9.14.0（Windows）でも、すべての検査が通ります（Jiecc 9.12.0 以降では、JiecUnit 8.4.0 の `test/test.iec` の `test_lreal_to_string` は一致しません。jier の `lreal_to_string` の指数表記が変わったためで、ライブラリの動作は変わりません）。Jiecc 9.6.0では、ゴールデン出力の比較（`test/golden`）の4件が一致しません。
     * `config_expression_too_large`・`config_max_tests_too_large`・`fail_fast_brief`の3件: 期待値はJiecc 9.8.0以降の出力で、Jiecc 9.8.0のjiepp 1.6.0から、インクルードされたファイルの診断の前に`In file included from`の行が付き、ファイル名がインクルードパスを含む形になったためです。
     * `timer_cycle_time`: Jiecc 9.8.0で加わったjierの`--cycle-time`を使います。
   * Jiecc 9.4.0では、これに加えて、`test/test.iec`の実行とゴールデンの`failure_formats_more`が失敗します。Jiecc 9.4.0のjierは列挙型を実行できず、`EXPECT_EQ`で列挙型を比べるテストを含むためです。jierで列挙型を使うテストには、Jiecc 9.6.0以降が要ります。
@@ -709,7 +710,7 @@ Standardライブラリが追加されます。
 * [CONTRIBUTING.md](./CONTRIBUTING.md)：貢献の流れ、コーディング規約（命名規則・フォーマット・テストの書き方など）、バージョン管理の運用ルール。
 * [CHANGELOG.md](./CHANGELOG.md)：変更履歴。
 * [SECURITY.md](./SECURITY.md)：セキュリティポリシー。脆弱性の報告方法。
-* [.githubディレクトリ](./.github/)：GitHub Actionsの設定（workflows/ci.yml）とDependabotの設定。CIのテストジョブはWindows（jiecc.zip）とLinux（jiecc.tgz）の両方で実行し、それぞれ、手元と同じ`scripts/run_tests.py`（オプションなし）を実行する。全スイートのコンパイル、jier（`jiecc --run`）によるテスト実行、マクロ展開の一致検証、ゴールデン出力の比較、スクリプトの自己テストのどれかが失敗すると、ワークフローは失敗する（ジョブは30分で打ち切る）。
+* [.githubディレクトリ](./.github/)：GitHub Actionsの設定（workflows/ci.yml）とDependabotの設定。CIのテストジョブは、版を決めたjiecc（`ci.yml`の`JIECC_VERSION`。SHA-256が違えば失敗する）を取得してWindowsとLinuxの両方で実行する。毎週の実行だけは最新のjiecc（jiecc.zipとjiecc.tgz）を使う。どちらの環境でも、それぞれ、手元と同じ`scripts/run_tests.py`（オプションなし）を実行する。全スイートのコンパイル、jier（`jiecc --run`）によるテスト実行、マクロ展開の一致検証、ゴールデン出力の比較、スクリプトの自己テストのどれかが失敗すると、ワークフローは失敗する（ジョブは30分で打ち切る）。
 * [LICENSE](./LICENSE)：ライセンス情報。
 * [VERSION](./VERSION)：バージョン管理用ファイル。
 
@@ -762,14 +763,13 @@ $ jiecc -I.. -I..\sys ..\test\test.iec -o .\test.xml -t codesys
 
 ### ターゲットごとのアサーションの対応
 
-✓はjieccの変換とjierの実行で確認したもの、―は使えないもの（前処理のエラーか未定義のマクロになる）です。MITSUBISHIは変換だけを確認しており、動作は保証しません。7.0.0 より後に追加した機能（`*_FLOAT_EQ`/`*_DOUBLE_EQ`、配列、部分文字列、フィクスチャ、ヘルパー、結果の変数）は、OMRON の Sysmac Studio で、サンプル（`samples/sample.iec`。スイートとフィクスチャのテストを含む）の取り込み・ビルド・実行と、所要時間の表示を確認しました（2026-11-10）。JiecUnit 自身のテスト（`test/test.iec`。配列、部分文字列、`SCOPED_TRACE`、TIME の表示などを含む 56 テスト）も、Sysmac Studio でビルドして実行し、56 件中 55 件合格・1 件スキップになることを確認しました（2026-11-10。スキップは `lreal_to_string` の出力の形のテストで、出力の形が PLC メーカーごとに違うため jier でだけ確かめます。当時は jier でもスキップしていました）。KV Studio・CODESYS への取り込みとビルドは確認していません。
+✓はjieccの変換とjierの実行で確認したもの、―は使えないもの（前処理のエラーか未定義のマクロになる）です。MITSUBISHIは変換だけを確認しており、動作は保証しません。7.0.0 より後に追加した機能（`*_FLOAT_EQ`/`*_DOUBLE_EQ`、配列、部分文字列、フィクスチャ、ヘルパー、結果の変数）は、OMRON の Sysmac Studio で、サンプル（`samples/sample.iec`。スイートとフィクスチャのテストを含む）の取り込み・ビルド・実行と、所要時間の表示を確認しました（2026-11-10）。JiecUnit 自身のテスト（`test/test.iec`。配列、部分文字列、`SCOPED_TRACE`、TIME の表示などを含む。当時は 56 テスト。今は 64 テスト）も、Sysmac Studio でビルドして実行し、56 件中 55 件合格・1 件スキップになることを確認しました（2026-11-10。スキップは `lreal_to_string` の出力の形のテストで、出力の形が PLC メーカーごとに違うため jier でだけ確かめます。当時は jier でもスキップしていました）。KV Studio・CODESYS への取り込みとビルドは確認していません。
 
 | アサーション | OMRON | KEYENCE | CODESYS | MITSUBISHI | jier |
 |---|:-:|:-:|:-:|:-:|:-:|
 | `EQ`/`NE`/`LT`/`LE`/`GE`/`GT` の 32bit 以下の整数、`REAL`/`LREAL`、`STRING`。`EQ`/`NE` の 32bit 以下のビット列、`BOOL` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 同上の 64bit の型（`LINT`/`ULINT`/`INT64`/`UINT64`。`EQ`/`NE` は `LWORD`/`BIT64` も） | ✓ | ― | ✓ | ― | ✓ |
-| `EQ_TIME`/`NE_TIME` | ✓ | ― | ✓ | ― | ✓ |
-| `LT_TIME`/`LE_TIME`/`GE_TIME`/`GT_TIME` | ✓ | ✓ | ✓ | ― | ✓ |
+| `TIME`（`EQ`/`NE`/`LT`/`LE`/`GE`/`GT`） | ✓ | ✓ | ✓ | ― | ✓ |
 | `DATE`/`TOD`/`DT` | ✓ | ― | ✓ | ― | ✓ |
 | `NEAR`/`NEAR_REL`/`DOUBLE_EQ`/`FLOAT_EQ`、`EQ_ARRAY_<T>`（`<T>` の対応は上と同じ）、`STR_CONTAINS`、型を問わない `EQ`（`=` で比べられる型） | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 所要時間の表示 | ✓ | ✓ | `(n/a)` | `(n/a)` | `(n/a)` |

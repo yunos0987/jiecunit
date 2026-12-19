@@ -65,10 +65,10 @@
 //   - Too few required arguments (e.g. EXPECT_EQ_INT(1)): the public macro's
 //     named required parameters make the preprocessor itself refuse the
 //     call, reporting `PP34: Argument count mismatch` at the call site
-//     before this dispatch layer ever runs. `jiecc -c` still exits 0 in
-//     this case and writes an XML file that contains no POUs at all, so the
-//     exit code alone does not reveal the failure; scripts/run_tests.py
-//     detects it by also scanning the output for `error:` lines.
+//     before this dispatch layer ever runs. jiecc then reports
+//     EXTERNAL_TOOL_ERROR (jiepp failed) and exits 1 without writing an XML
+//     file (Jiecc 8.0.0 and later). scripts/run_tests.py also scans the
+//     output for `error:` lines, independent of the exit code.
 //   - No arguments at all (e.g. EXPECT_FALSE()): expands with one empty
 //     argument (`actual:=,`), which `jiecc -c` rejects as `','; INVALID_SYNTAX`
 //     at the call site.
@@ -993,22 +993,32 @@
 // once (the counter is not reset). A list expanded before any test definition
 // (the counter is 0) is the older form, in which the configuration declares
 // the test programs as extern stubs; it is accepted without the check, so a
-// test missing from such a list still does not run. Only the numbers are
+// test missing from such a list still does not run. A list compared with one or
+// more definitions sets the counter _jiecunit_list_checked to 1, and a test
+// defined after that list stops the preprocessor too. Only the numbers are
 // compared: a name listed twice is reported when the tests are registered
 // (jier: DUPLICATE_SYMBOL; PLC: "Fatal error: ... already registered"), and a
 // misspelled name is reported as an undefined program (jier) or as "was not
 // found in active tasks" (PLC). Define JIECUNIT_NO_TEST_COUNT_CHECK to turn
 // the check off.
-{#define _JIECUNIT_COUNT_TEST() __assert(__counter(_jiecunit_tests) >= 0, '')}
+{#define _JIECUNIT_COUNT_TEST()
+	__assert(__counter(_jiecunit_tests) >= 0, '')
+	__assert(__counter_peek(_jiecunit_list_checked) = 0, 'JiecUnit: a TEST_S/TEST_M is defined after DEFINE_CONFIGURATION(_JIEC_TESTNAMES_LIST_(...)), so it would not run. Move DEFINE_CONFIGURATION after all test definitions and list the test (or define JIECUNIT_NO_TEST_COUNT_CHECK to turn this check off).')
+}
 {#ifndef JIECUNIT_NO_TEST_COUNT_CHECK}
-	{#define _JIECUNIT_CHECK_TEST_COUNT(n) __assert(__counter_peek(_jiecunit_tests) = 0 || __counter_peek(_jiecunit_tests) = n, 'JiecUnit: the number of TEST_S/TEST_M definitions differs from the number of names in _JIEC_TESTNAMES_LIST_. List every test exactly once (look for a missing, removed or extra name), and place DEFINE_CONFIGURATION(_JIEC_TESTNAMES_LIST_(...)) once, after all test definitions (or define JIECUNIT_NO_TEST_COUNT_CHECK to turn this check off).')}
+	{#define _JIECUNIT_CHECK_TEST_COUNT(n)
+		__counter_set(_jiecunit_list_checked, __counter_peek(_jiecunit_tests) > 0)
+		__assert(__counter_peek(_jiecunit_tests) = 0 || __counter_peek(_jiecunit_tests) = n, 'JiecUnit: the number of TEST_S/TEST_M definitions differs from the number of names in _JIEC_TESTNAMES_LIST_. List every test exactly once (look for a missing, removed or extra name), and place DEFINE_CONFIGURATION(_JIEC_TESTNAMES_LIST_(...)) once, after all test definitions (or define JIECUNIT_NO_TEST_COUNT_CHECK to turn this check off).')}
 {#else}
 	{#define _JIECUNIT_CHECK_TEST_COUNT(n)}
 {#endif}
 
+// The list must have fewer names than MAX_TESTS: the initial value of
+// _JIECTESTNAMES_ fills the rest with (MAX_TESTS - n)(''), and a
+// repetition of 0 is accepted by jier but most likely not by the PLC tools.
 {#define _JIEC_TESTNAMES_LIST_(...)
 	_JIECUNIT_CHECK_TEST_COUNT(__VA_ARGC__)
-	__assert(__VA_ARGC__ <= MAX_TESTS, 'JiecUnit: _JIEC_TESTNAMES_LIST_ has more names than MAX_TESTS. Define a larger MAX_TESTS (-D MAX_TESTS=n).')
+	__assert(__VA_ARGC__ < MAX_TESTS, 'JiecUnit: _JIEC_TESTNAMES_LIST_ must have fewer names than MAX_TESTS. Define a larger MAX_TESTS (-D MAX_TESTS=n).')
 	var_global
 		_JIECTESTNAMES_: array[MAX_TESTS] of string[TESTNAME_MAX_SIZE] := [_STRINGIFY_(__VA_ARGS__), (MAX_TESTS - __VA_ARGC__)('')];
 		_JIECTEST_: JiecTest_t;

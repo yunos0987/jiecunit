@@ -4,15 +4,15 @@
 
 TEST_S(test_no_text)
 	var
-		a: dint := 4;
+		int_value: dint := 4;
 		flag: bool := false;
-		x: lreal := 1.0;
+		lreal_value: lreal := 1.0;
 	end
-	EXPECT_EQ_INT(5, a);
-	EXPECT_LT_INT(a, 2);
+	EXPECT_EQ_INT(5, int_value);
+	EXPECT_LT_INT(int_value, 2);
 	EXPECT_TRUE(flag);
-	EXPECT_NEAR(1.5, x, 0.1);
-	EXPECT_EQ(5, a);
+	EXPECT_NEAR(1.5, lreal_value, 0.1);
+	EXPECT_EQ(5, int_value);
 END_TEST_S
 
 DEFINE_CONFIGURATION(

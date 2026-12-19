@@ -15,7 +15,7 @@ JiecUnit の開発に加わるときの手順と規約です。
 2. 変更する。コミットは、目的が分かる最小の単位にする。
 3. `python scripts/run_tests.py` を実行し、`All checks passed.` と表示されることを確認する（[テストの実行](#テストの実行)）。
 4. Pull Request を作る。通常は `develop` を宛先にする。`main` への Pull Request は、`develop` からのリリースの取り込みに使う。
-5. リリースは、`release vX.Y.Z` というコミットで [バージョン](#バージョンの更新)を更新し、そのコミットにタグ `vX.Y.Z` を付けて行う。機能追加・修正のコミットでは、バージョンを更新しない。
+5. リリースは、`release vX.Y.Z` というコミットで [バージョン](#バージョンの更新)を更新し、そのコミットにタグ `vX.Y.Z` を付けて行う。機能追加・修正のコミットでは、バージョンを更新しない。開発中の `develop` は、基本的に奇数の minor にする（[開発中のバージョン](#開発中のバージョン)）。
 
 ## テストの実行
 
@@ -146,7 +146,7 @@ END_TEST_S
 Compute the mean, variance, skewness, and kurtosis.
 @inout data Array containing sample data.
     Must be a normal array (0-based lower bound and at least 1 element).
-@input n Use the first n elements of data.
+@input count Use the first count elements of data.
     If -1 is specified, use all elements of data.
     Default value: -1
 @output mean Mean (arithmetic mean).
@@ -162,8 +162,8 @@ function Stats_statistics_value: dint
         data: array[*] of lreal;
     end
     var_input
-        (*{doc Use the first n elements of data.}*)
-        n: dint := -1;
+        (*{doc Use the first count elements of data.}*)
+        count: dint := -1;
     end
     var_output
     (*{doc Mean (arithmetic mean).}*)
@@ -188,7 +188,7 @@ end
 - Git を使用してソースコードを管理する。
 - `main` ブランチは常にビルド可能で、テストが通る状態を維持する。
 - タグを使用してリリースバージョンを管理する（例: `v1.0.0`）。
-- 生成ファイル（`*.xml`、`__pycache__` など）は `.gitignore` に書き、リポジトリに含めない。
+- 生成ファイル（`samples/` に出力する `*.xml`、`__pycache__` など）は `.gitignore` に書き、リポジトリに含めない。
 
 ## バージョン管理
 
@@ -252,6 +252,14 @@ END_TEST_S
 
 3. 変更をコミットする（コミットメッセージは `release vX.Y.Z`）。
 4. コミットにバージョン番号のタグを付ける: `git tag vX.Y.Z`
+
+### 開発中のバージョン
+
+開発中の `develop` のバージョンは、基本的に奇数の minor にします（例: 8.4.0 のリリース後は 8.5.0）。`develop` からのビルドを、リリースした版と取り違えないためです。リリースする版は偶数の minor になります（8.0.0・8.2.0・8.4.0）。
+
+1. リリースの後、`develop` で作業を始める前に、`VERSION` と `src/jiecunit_config.iec` のバージョンマクロを次の奇数の minor に上げる（手順は上と同じ）。
+2. 変更を `chore: start X.Y.0 development` という独立したコミットにする。タグは付けない。
+3. CHANGELOG.md には奇数の版の見出しを作らず、変更は `## 未リリース / Unreleased` に書く。次のリリースで偶数の版にする。
 
 ### セマンティックバージョニングの指針
 

@@ -10,8 +10,9 @@ to verify that the optional-message assertion macros stay equivalent to their
 deprecated *_MSG aliases, and scripts/check_golden.py to compare the output of
 the cases under test/golden/ with their expected output (the format of
 failures, the runner's handling of skips, timeouts and so on); the golden
-phase also runs the self-tests of scripts/jiecunit_to_junit.py and
-scripts/jiecc_common.py. --junit-dir
+phase also runs the --self-test of scripts/jiecunit_to_junit.py,
+scripts/jiecc_common.py (including the timeout of a process tree), this
+script and scripts/check_golden.py. --junit-dir
 DIR writes the JUnit XML of each run to DIR/<suite>.xml.
 
 JiecUnit requires Jiecc 9.4.0 or later (src/jiecunit_config.iec stops the
@@ -41,6 +42,14 @@ Note that jier runs only about 50 cycles a second, so the default of 100000
 cycles would take about 33 minutes: a run that does not stop is in practice
 ended by --timeout (default: 600 seconds) first.
 
+--timeout bounds each jiecc process (a compile, a run, and each jiecc run
+of the two scripts above, which get the value too). The whole of
+scripts/check_macro_expansion.py is bounded by 10 times the value, and
+scripts/check_golden.py by 20 times; each --self-test run by 120 seconds. A
+process that times out is killed together with the processes it started
+(jiecc starts jiepp; see scripts/jiecc_common.py), and a run that times out
+still writes its JUnit XML (with --junit-dir) from the output read so far.
+
 Usage:
   python scripts/run_tests.py
   python scripts/run_tests.py --jiecc /path/to/jiecc.exe
@@ -56,7 +65,6 @@ import concurrent.futures
 import os
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 
@@ -72,6 +80,14 @@ _DEFAULT_TARGETS = ['OMRON', 'KEYENCE', 'CODESYS', 'MITSUBISHI', 'STD']
 # Warning flags passed to every compile and run. -Wundef is accepted by
 # jiecc 9.4.0 and later, which JiecUnit requires anyway.
 _WARNING_FLAGS = ['-Werror', '-Wundef']
+
+# Bound of each --self-test run of the golden phase, in seconds. The self-test
+# of jiecc_common.py waits for a timeout, up to about 17 seconds.
+_SELF_TEST_TIMEOUT = 120
+
+# The bound of scripts/check_macro_expansion.py is --timeout times this: it
+# runs jiecc 6 times, each bounded by --timeout.
+_MACRO_CHECK_TIMEOUT_FACTOR = 10
 
 _RE_TESTS_RAN = re.compile(r'^\[========\] (\d+) tests ran\.')
 _RE_PASSED = re.compile(r'^\[ PASSED \] (\d+) tests\.')
@@ -95,20 +111,36 @@ def output_stems(suites):
     a/test.iec and b/test.iec), compiling them in parallel into one directory
     would write the same file; those suites use their path without the
     extension instead, with each path separator (and drive colon) replaced by
-    "__" (for example a__test)."""
+    "__" (for example a__test). A name made that way can be the name of
+    another suite (a__test.iec next to a/test.iec and b/test.iec): the suite
+    that keeps its file name keeps the name, and "__2", "__3", ... is added
+    to the others, in the order of their paths, until no two different
+    suites have the same name."""
     normalized = {}
     for suite in suites:
         normalized[suite] = os.path.normpath(suite)
     owners = {}
     for suite, path in normalized.items():
         owners.setdefault(_suite_stem(suite), set()).add(path)
-    stems = {}
+    by_path = {}
+    derived = set()
     for suite, path in normalized.items():
         stem = _suite_stem(suite)
         if len(owners[stem]) > 1:
             stem = re.sub(r'[\\/:]+', '__', os.path.splitext(path)[0]).strip('_')
-        stems[suite] = stem
-    return stems
+            derived.add(path)
+        by_path[path] = stem
+    used = set()
+    # The suites that keep their file name come first, so that they keep it.
+    for path in sorted(by_path, key=lambda p: (p in derived, p)):
+        stem = by_path[path]
+        number = 1
+        while stem in used:
+            number += 1
+            stem = '{}__{}'.format(by_path[path], number)
+        used.add(stem)
+        by_path[path] = stem
+    return {suite: by_path[path] for suite, path in normalized.items()}
 
 
 def compile_suite(jiecc, root, suite, target, outdir, timeout, flags, stem=None):
@@ -121,18 +153,15 @@ def compile_suite(jiecc, root, suite, target, outdir, timeout, flags, stem=None)
         '-t', target,
         '-o', out_xml,
     ] + list(flags)
-    try:
-        proc = subprocess.run(
-            cmd, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            timeout=timeout)
-    except subprocess.TimeoutExpired:
+    raw, _, code = jiecc_common.run(cmd, timeout, cwd=root)
+    if code is None:
         return False, 'timed out after {}s'.format(timeout)
-    output = proc.stdout.decode('utf-8', errors='replace') if proc.stdout else ''
+    output = raw.decode('utf-8', errors='replace') if raw else ''
     # Older jiecc could exit 0 while still reporting an error (e.g. PP34
     # during -c), so the output is checked regardless of the exit code.
     error_lines = jiecc_common.error_lines(output)
-    if proc.returncode != 0:
-        return False, output.strip() or 'exit code {}'.format(proc.returncode)
+    if code != 0:
+        return False, output.strip() or 'exit code {}'.format(code)
     if error_lines:
         return False, (
             'exit code 0 but output contains jiecc error line(s) (jiecc can '
@@ -141,16 +170,21 @@ def compile_suite(jiecc, root, suite, target, outdir, timeout, flags, stem=None)
     return True, ''
 
 
-def write_junit(suite, output, junit_dir):
-    # type: (str, str, str) -> str
-    """Write the JUnit XML of a run to <junit_dir>/<suite stem>.xml.
+def write_junit(suite, output, junit_dir, stem=None):
+    # type: (str, str, str, str) -> str
+    """Write the JUnit XML of a run to <junit_dir>/<stem>.xml.
+
+    stem is the name from output_stems(), so that two suites with the same
+    file name in different directories do not write the same file; without
+    it the suite file name without the extension is used.
 
     Returns '' on success, or a description of the problem (the XML could not
     be written, or the converter found a problem with the run)."""
+    stem = stem or _suite_stem(suite)
     try:
         os.makedirs(junit_dir, exist_ok=True)
-        xml, problems = jiecunit_to_junit.convert(output, _suite_stem(suite))
-        with open(os.path.join(junit_dir, _suite_stem(suite) + '.xml'), 'w',
+        xml, problems = jiecunit_to_junit.convert(output, stem)
+        with open(os.path.join(junit_dir, stem + '.xml'), 'w',
                   encoding='utf-8', newline='\n') as f:
             f.write(xml)
     except Exception as e:  # report it as a failed run instead of a traceback
@@ -158,30 +192,28 @@ def write_junit(suite, output, junit_dir):
     return '; '.join('junit: ' + p for p in problems)
 
 
-def run_suite(jiecc, root, suite, max_cycles, timeout, flags, junit_dir=None):
-    # type: (str, str, str, int, int, list, str) -> tuple
+def run_suite(jiecc, root, suite, max_cycles, timeout, flags, junit_dir=None, stem=None):
+    # type: (str, str, str, int, int, list, str, str) -> tuple
     cmd = [
         jiecc, '--run', suite,
         '-I', root,
         '-I', os.path.join(root, 'sys'),
         '--max-cycles', str(max_cycles),
     ] + list(flags)
-    try:
-        proc = subprocess.run(
-            cmd, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            timeout=timeout)
-    except subprocess.TimeoutExpired as e:
+    raw, _, code = jiecc_common.run(cmd, timeout, cwd=root)
+    output = raw.decode('utf-8', errors='replace') if raw else ''
+    if code is None:
+        # The JUnit XML of a timed out run is written from the output read
+        # until the timeout.
         detail = 'timed out after {}s'.format(timeout)
         if junit_dir:
-            junit_problem = write_junit(
-                suite, (e.output or b'').decode('utf-8', errors='replace'), junit_dir)
+            junit_problem = write_junit(suite, output, junit_dir, stem)
             if junit_problem:
                 detail += '\n' + junit_problem
         return False, detail
-    output = proc.stdout.decode('utf-8', errors='replace') if proc.stdout else ''
     lines = output.splitlines()
     if junit_dir:
-        junit_problem = write_junit(suite, output, junit_dir)
+        junit_problem = write_junit(suite, output, junit_dir, stem)
         if junit_problem:
             return False, junit_problem + '\n' + output
 
@@ -217,8 +249,8 @@ def run_suite(jiecc, root, suite, max_cycles, timeout, flags, junit_dir=None):
     if passed + skipped != ran:
         return False, 'passed ({}) + skipped ({}) != ran ({})'.format(passed, skipped, ran)
     # jiecc --run exits 1 when a test failed (JiecUnitMain calls halt).
-    if proc.returncode != 0:
-        return False, 'exit code {}:\n'.format(proc.returncode) + output
+    if code != 0:
+        return False, 'exit code {}:\n'.format(code) + output
 
     summary = '{} ran, {} passed, {} skipped'.format(ran, passed, skipped)
     return True, summary
@@ -227,16 +259,16 @@ def run_suite(jiecc, root, suite, max_cycles, timeout, flags, junit_dir=None):
 def run_macro_check(jiecc, root, timeout):
     # type: (str, str, int) -> tuple
     script = os.path.join(root, 'scripts', 'check_macro_expansion.py')
-    cmd = [sys.executable, script, '--jiecc', jiecc]
-    try:
-        proc = subprocess.run(
-            cmd, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            timeout=timeout)
-    except subprocess.TimeoutExpired:
-        return False, 'timed out after {}s'.format(timeout)
-    output = proc.stdout.decode('utf-8', errors='replace') if proc.stdout else ''
-    if proc.returncode != 0:
-        return False, output.strip() or 'exit code {}'.format(proc.returncode)
+    # timeout bounds each of its jiecc runs; the bound of the whole script
+    # leaves room for all of them (6 runs), so that its own timeout reports
+    # which run hung.
+    cmd = [sys.executable, script, '--jiecc', jiecc, '--timeout', str(timeout)]
+    raw, _, code = jiecc_common.run(cmd, timeout * _MACRO_CHECK_TIMEOUT_FACTOR, cwd=root)
+    if code is None:
+        return False, 'timed out after {}s'.format(timeout * _MACRO_CHECK_TIMEOUT_FACTOR)
+    output = raw.decode('utf-8', errors='replace') if raw else ''
+    if code != 0:
+        return False, output.strip() or 'exit code {}'.format(code)
     ok_lines = [line for line in output.strip().splitlines() if line.startswith('OK:')]
     if ok_lines:
         return True, '; '.join(ok_lines)
@@ -248,23 +280,22 @@ def run_golden(jiecc, root, timeout):
     # The JUnit converter and the error line check are tested here too: both
     # depend on the output format.
     for name in ('jiecunit_to_junit.py', 'jiecc_common.py', 'run_tests.py', 'check_golden.py'):
-        selftest = subprocess.run(
+        raw, _, code = jiecc_common.run(
             [sys.executable, os.path.join(root, 'scripts', name), '--self-test'],
-            cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        if selftest.returncode != 0:
-            return False, (selftest.stdout.decode('utf-8', errors='replace').strip()
+            _SELF_TEST_TIMEOUT, cwd=root)
+        if code is None:
+            return False, '{} --self-test timed out after {}s'.format(name, _SELF_TEST_TIMEOUT)
+        if code != 0:
+            return False, ((raw or b'').decode('utf-8', errors='replace').strip()
                            or '{} --self-test failed'.format(name))
     script = os.path.join(root, 'scripts', 'check_golden.py')
     cmd = [sys.executable, script, '--jiecc', jiecc, '--timeout', str(timeout)]
-    try:
-        proc = subprocess.run(
-            cmd, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            timeout=timeout * 20)
-    except subprocess.TimeoutExpired:
+    raw, _, code = jiecc_common.run(cmd, timeout * 20, cwd=root)
+    if code is None:
         return False, 'timed out after {}s'.format(timeout * 20)
-    output = proc.stdout.decode('utf-8', errors='replace') if proc.stdout else ''
-    if proc.returncode != 0:
-        return False, output.strip() or 'exit code {}'.format(proc.returncode)
+    output = raw.decode('utf-8', errors='replace') if raw else ''
+    if code != 0:
+        return False, output.strip() or 'exit code {}'.format(code)
     lines = output.strip().splitlines()
     return True, lines[-1] if lines else ''
 
@@ -283,6 +314,22 @@ def self_test():
     stems = output_stems(['test/test.iec', 'test/../test/test.iec'])
     if len(set(stems.values())) != 1 or stems['test/test.iec'] != 'test':
         failed.append('the same suite written twice must keep its name: {!r}'.format(stems))
+    # A name made from the path must not be the name of another suite.
+    stems = output_stems(['a/test.iec', 'b/test.iec', 'a__test.iec'])
+    if len(set(stems.values())) != 3 or stems['a__test.iec'] != 'a__test' or stems['b/test.iec'] != 'b__test':
+        failed.append('a name made from the path collides with another suite: {!r}'.format(stems))
+    # The JUnit files of two suites with the same file name must not overwrite
+    # each other.
+    stems = output_stems(['a/test.iec', 'b/test.iec'])
+    junit_dir = tempfile.mkdtemp(prefix='jiecunit_selftest_')
+    try:
+        for suite in sorted(stems):
+            write_junit(suite, '', junit_dir, stems[suite])
+        written = sorted(os.listdir(junit_dir))
+        if written != ['a__test.xml', 'b__test.xml']:
+            failed.append('JUnit files of suites with the same file name: {!r}'.format(written))
+    finally:
+        shutil.rmtree(junit_dir, ignore_errors=True)
     for line in failed:
         print('FAIL: ' + line)
     if failed:
@@ -403,9 +450,10 @@ def main():
                 pool.shutdown(wait=True, cancel_futures=True)
 
         if do_run:
+            run_stems = output_stems(args.suites)
             for suite in args.suites:
                 ok, detail = run_suite(jiecc, root, suite, args.max_cycles, args.timeout, flags,
-                                       args.junit_dir)
+                                       args.junit_dir, run_stems[suite])
                 results.append(('run', suite, '-', ok, detail))
                 all_ok = all_ok and ok
 

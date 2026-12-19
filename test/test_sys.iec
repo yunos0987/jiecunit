@@ -2,7 +2,8 @@
 {#include <sys.iec>}
 
 TEST_S(test_jiec_concat)
-	// 0~16
+	// Fact: jiec_concat joins 0 to 16 strings in order; with no strings it gives an empty string.
+		// Arrange/Act/Assert
 	EXPECT_EQ_STRING('', jiec_concat());
 	EXPECT_EQ_STRING('ab', jiec_concat('ab'));
 	EXPECT_EQ_STRING('abcd', jiec_concat('ab', 'cd'));
@@ -20,7 +21,9 @@ TEST_S(test_jiec_concat)
 	EXPECT_EQ_STRING('abcdefghijklmnopqrstuvwxyzAB', jiec_concat('ab', 'cd', 'ef', 'gh', 'ij', 'kl', 'mn', 'op', 'qr', 'st', 'uv', 'wx', 'yz', 'AB'));
 	EXPECT_EQ_STRING('abcdefghijklmnopqrstuvwxyzABCD', jiec_concat('ab', 'cd', 'ef', 'gh', 'ij', 'kl', 'mn', 'op', 'qr', 'st', 'uv', 'wx', 'yz', 'AB', 'CD'));
 	EXPECT_EQ_STRING('abcdefghijklmnopqrstuvwxyzABCDEF', jiec_concat('ab', 'cd', 'ef', 'gh', 'ij', 'kl', 'mn', 'op', 'qr', 'st', 'uv', 'wx', 'yz', 'AB', 'CD', 'EF'));
-	//
+
+	// Fact: jiec_concat of one empty string is an empty string.
+		// Arrange/Act/Assert
 	EXPECT_EQ_STRING('', jiec_concat(''));
 END_TEST_S
 
@@ -177,6 +180,16 @@ TEST_S(test_jiec_quote_fit)
 	EXPECT_EQ_STRING('$'a$$Rb$$Lc$$Td$$Pe$'', jiec_quote('a$Rb$Lc$Td$Pe'));
 	EXPECT_EQ_STRING('$'$$R$$L$'', jiec_quote('$R$L'));
 
+	// Fact: jiec_quote writes the other control characters as a dollar sign and the code in two hexadecimal digits.
+		// Arrange/Act/Assert
+	EXPECT_EQ_STRING('$'$$1B$'', jiec_quote('$1B'));
+	EXPECT_EQ_STRING('$'a$$07b$'', jiec_quote('a$07b'));
+	EXPECT_EQ_STRING('$'$$01$$0B$$1F$$7F$'', jiec_quote('$01$0B$1F$7F'));
+
+	// Fact: jiec_quote keeps a space and a tilde, the characters next to the control characters, as they are.
+		// Arrange/Act/Assert
+	EXPECT_EQ_STRING('$' ~$'', jiec_quote(' ~'));
+
 	// Fact: jiec_quote does not cut off a string whose quoted form fits exactly.
 		// Arrange
 	long_text := '';
@@ -210,6 +223,28 @@ TEST_S(test_jiec_quote_fit)
 	quoted := jiec_quote(long_text);
 		// Assert
 	EXPECT_EQ_INT(STRING_MAX_SIZE - 2, len(quoted));
+	EXPECT_EQ_STRING('x$'...', right(quoted, 5));
+
+	// Fact: jiec_quote keeps a hexadecimal escape sequence at the end when the quoted form fits exactly.
+		// Arrange
+	long_text := '';
+	for index := 1 to STRING_MAX_SIZE - 6 do
+		long_text := concat(long_text, 'x');
+	end_for;
+	long_text := concat(long_text, '$1B');
+		// Act
+	quoted := jiec_quote(long_text);
+		// Assert
+	EXPECT_EQ_INT(STRING_MAX_SIZE - 1, len(quoted));
+	EXPECT_EQ_STRING('x$$1B$'', right(quoted, 5));
+
+	// Fact: jiec_quote cuts before a hexadecimal escape sequence that does not fit.
+		// Arrange
+	long_text := concat('x', long_text);
+		// Act
+	quoted := jiec_quote(long_text);
+		// Assert
+	EXPECT_EQ_INT(STRING_MAX_SIZE - 1, len(quoted));
 	EXPECT_EQ_STRING('x$'...', right(quoted, 5));
 END_TEST_S
 

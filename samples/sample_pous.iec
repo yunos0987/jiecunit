@@ -40,7 +40,7 @@ function mean: lreal
 end
 
 (*{doc Incrementally compute the mean value.
-A function block that updates the cumulative mean value and sample count each time a value is input.
+A function block that updates the cumulative mean value and sample count whenever a value is input.
 With reset, it discards the samples so far and starts again from the value.
 
 Example usage:

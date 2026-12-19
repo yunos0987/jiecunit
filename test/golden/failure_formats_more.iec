@@ -25,32 +25,32 @@ END_TEST_S
 
 TEST_S(test_string_quoting)
 	var
-		s: string[32] := 'a$'b$$c';
+		str_value: string[32] := 'a$'b$$c';
 	end
-	EXPECT_EQ_STRING('', s);
-	EXPECT_NE_STRING('a$'b$$c', s);
-	EXPECT_LT_STRING(s, 'a');
+	EXPECT_EQ_STRING('', str_value);
+	EXPECT_NE_STRING('a$'b$$c', str_value);
+	EXPECT_LT_STRING(str_value, 'a');
 END_TEST_S
 
 TEST_S(test_other_types)
 	var
-		t: time := time#1500ms;
-		u: udint := 7;
-		b: bool := true;
+		time_value: time := time#1500ms;
+		udint_value: udint := 7;
+		bool_value: bool := true;
 	end
-	EXPECT_EQ_TIME(time#2s, t);
-	EXPECT_GT_UINT(3, u);
-	EXPECT_EQ_BOOL(false, b);
+	EXPECT_EQ_TIME(time#2s, time_value);
+	EXPECT_GT_UINT(3, udint_value);
+	EXPECT_EQ_BOOL(false, bool_value);
 END_TEST_S
 
 TEST_S(test_ulp)
 	var
-		x: lreal := 1.0;
-		r: real := 1.0;
+		lreal_value: lreal := 1.0;
+		real_value: real := 1.0;
 	end
-	EXPECT_DOUBLE_EQ(1.1, x);
-	EXPECT_FLOAT_EQ(1.5, r, 'REAL');
-	EXPECT_EQ_REAL(1.25, r);
+	EXPECT_DOUBLE_EQ(1.1, lreal_value);
+	EXPECT_FLOAT_EQ(1.5, real_value, 'REAL');
+	EXPECT_EQ_REAL(1.25, real_value);
 END_TEST_S
 
 TEST_S(test_array_and_substring)

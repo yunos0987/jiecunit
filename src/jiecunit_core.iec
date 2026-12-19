@@ -46,9 +46,10 @@
 {#else}
 {#define _VALIDATE_EQ_BIT64_MSG(die, expected, actual, message, text1, text2)    __error('EXPECT_EQ_LWORD/BIT64 / ASSERT_EQ_LWORD/BIT64 (and the array forms) are not supported on this target')}
 {#endif}
-{#if not (_KEYENCE or _MITSUBISHI)}
+{#if not _MITSUBISHI}
 {#define _VALIDATE_EQ_TIME_MSG(die, expected, actual, message, text1, text2)      _VALIDATE_EQ_DATATYPE(TIME, die, expected, actual, message, text1, text2)}
 {#else}
+// MITSUBISHI: sys_conv.iec has no time_to_literal, so the TIME validators are not generated.
 {#define _VALIDATE_EQ_TIME_MSG(die, expected, actual, message, text1, text2)      __error('EXPECT_EQ_TIME / ASSERT_EQ_TIME are not supported on this target')}
 {#endif}
 {#if not (_KEYENCE or _MITSUBISHI)}
@@ -87,9 +88,10 @@
 {#else}
 {#define _VALIDATE_NE_BIT64_MSG(die, expected, actual, message, text1, text2)    __error('EXPECT_NE_LWORD/BIT64 / ASSERT_NE_LWORD/BIT64 (and the array forms) are not supported on this target')}
 {#endif}
-{#if not (_KEYENCE or _MITSUBISHI)}
+{#if not _MITSUBISHI}
 {#define _VALIDATE_NE_TIME_MSG(die, expected, actual, message, text1, text2)      _VALIDATE_NE_DATATYPE(TIME, die, expected, actual, message, text1, text2)}
 {#else}
+// MITSUBISHI: sys_conv.iec has no time_to_literal, so the TIME validators are not generated.
 {#define _VALIDATE_NE_TIME_MSG(die, expected, actual, message, text1, text2)      __error('EXPECT_NE_TIME / ASSERT_NE_TIME are not supported on this target')}
 {#endif}
 {#if not (_KEYENCE or _MITSUBISHI)}
@@ -343,7 +345,7 @@ program {__func__:this_name} JiecUnitMain
 	// Report an error of the runner about the active test and count it as a
 	// failure. It is printed with puts, not JiecTest_print: it is about the
 	// test program, not an assertion of the test.
-	{#define _runner_error(text)    puts(jiec_concat('[  ERROR ] ', text)); inc(_JIECTEST_.num_of_failures); JiecTest_deactivate(_JIECTEST_)}
+	{#define _runner_error(text)    puts(jiec_concat('[  ERROR ] ', text)); _JIECTEST_.num_of_failures := _JIECTEST_.num_of_failures + 1; JiecTest_deactivate(_JIECTEST_)}
 	// The end of the run: publish it in g_jiecunit_result, then stop. A rerun
 	// requested while the tests were running is discarded: only a request
 	// made after the run has finished starts another run.
@@ -436,7 +438,7 @@ program {__func__:this_name} JiecUnitMain
 		_JIECUNIT_RESULT_.num_of_skipped := 0;
 		_JIECUNIT_RESULT_.elapsed_us := 0;
 		_JIECUNIT_RESULT_.all_passed := false;
-		inc(_JIECUNIT_RESULT_.run_count);
+		_JIECUNIT_RESULT_.run_count := _JIECUNIT_RESULT_.run_count + 1;
 		_initialize();
 		// The filter selects the tests to register. It is split once, and
 		// not matched at all when it selects every test.
@@ -454,7 +456,7 @@ program {__func__:this_name} JiecUnitMain
 		for testname_index := 0 to MAX_TESTS - 1 do
 			testname := _JIECTESTNAMES_[testname_index];
 			if (testname <> '') and (testname <> this_name) then
-				inc(num_of_listed_tests);
+				num_of_listed_tests := num_of_listed_tests + 1;
 				register_result := 0;
 				if not is_filtered then
 					register_result := _register(testname);
@@ -537,7 +539,7 @@ program {__func__:this_name} JiecUnitMain
 			// after this program in the same cycle (or, if this program is the
 			// last of the task, it has run before it).
 			if _JIECTEST_.tmp_teardown_pending then
-				inc(_JIECTEST_.tmp_teardown_waits);
+				_JIECTEST_.tmp_teardown_waits := _JIECTEST_.tmp_teardown_waits + 1;
 				if _JIECTEST_.tmp_teardown_waits <= 1 then
 					exit;
 				end_if;
@@ -551,7 +553,7 @@ program {__func__:this_name} JiecUnitMain
 			active_test_failures1 := _num_of_failures();
 			if active_test_failures0 <> active_test_failures1 then
 				failed_testnames[num_of_failed_tests] := _display_name();
-				inc(num_of_failed_tests);
+				num_of_failed_tests := num_of_failed_tests + 1;
 				puts(jiec_concat('[ FAILED ] ', _display_name(), ' ', _JIECUNIT_ELAPSED_TEXT(active_test_accumulated_time_in_us)));
 {#ifdef JIECUNIT_FAIL_FAST}
 				// Skip the tests that have not started (each one still runs
@@ -562,7 +564,7 @@ program {__func__:this_name} JiecUnitMain
 				end_if;
 {#endif}
 			elsif _JIECTEST_.tmp_is_skipped then
-				inc(num_of_skipped_tests);
+				num_of_skipped_tests := num_of_skipped_tests + 1;
 				puts(jiec_concat('[ SKIPPED] ', _display_name(), ' ', _JIECUNIT_ELAPSED_TEXT(active_test_accumulated_time_in_us)));
 {#ifndef JIECUNIT_BRIEF}
 			else
@@ -599,7 +601,7 @@ program {__func__:this_name} JiecUnitMain
 		if (_active_test_index() = -1) or ((_active_test_index() < _num_of_tests() - 1) and (not _is_active()) and (not _JIECTEST_.tmp_teardown_pending)) then
 			// run the next test case. Reset every per-test field before activating it.
 			// The test program prints its RUN line when it first runs.
-			inc(_JIECTEST_.tmp_active_test_index);
+			_JIECTEST_.tmp_active_test_index := _JIECTEST_.tmp_active_test_index + 1;
 			JiecTest_beginTest(_JIECTEST_);
 			active_test_failures0 := _num_of_failures();
 			active_test_accumulated_time_in_us := 0;

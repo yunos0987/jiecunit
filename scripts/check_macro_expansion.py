@@ -35,6 +35,10 @@ It also verifies that:
         not, every _EMPTY_CASES probe is skipped rather than verified,
         since a broken wrapper could otherwise make _EMPTY_CASES pass for
         the wrong reason.
+
+Each jiecc run (6 in all) is bounded by --timeout (default: 300 seconds). A
+run that times out is killed together with the processes jiecc started
+(jiepp; see scripts/jiecc_common.py) and fails the check.
 """
 import argparse
 import os
@@ -272,11 +276,32 @@ def _split_blocks(text):
     return blocks
 
 
-def _run_jiecc_preprocess(jiecc, root, probe_path):
-    proc = subprocess.run(
-        [jiecc, '-E', probe_path, '-I', root, '-I', os.path.join(root, 'sys')],
-        capture_output=True, text=True, encoding='utf-8', errors='replace')
-    return proc
+class JieccTimeout(Exception):
+    """A jiecc run did not end within --timeout (it has been killed together
+    with jiepp)."""
+
+
+def _run_jiecc(cmd, timeout):
+    # type: (list, int) -> subprocess.CompletedProcess
+    """Run jiecc with stdout and stderr read apart (as text). A run that does
+    not end within timeout is killed together with the processes it started
+    (jiepp), and raises JieccTimeout: its partial output must not be judged."""
+    out, err, code = jiecc_common.run(cmd, timeout, stderr=subprocess.PIPE)
+    if code is None:
+        raise JieccTimeout('{} timed out after {}s'.format(subprocess.list2cmdline(cmd), timeout))
+    return subprocess.CompletedProcess(cmd, code, _text(out), _text(err))
+
+
+def _text(raw):
+    # type: (bytes) -> str
+    """Decode like subprocess.run(text=True, encoding='utf-8', errors='replace')."""
+    text = (raw or b'').decode('utf-8', errors='replace')
+    return text.replace('\r\n', '\n').replace('\r', '\n')
+
+
+def _run_jiecc_preprocess(jiecc, root, probe_path, timeout):
+    return _run_jiecc(
+        [jiecc, '-E', probe_path, '-I', root, '-I', os.path.join(root, 'sys')], timeout)
 
 
 def _write(path, text):
@@ -284,11 +309,10 @@ def _write(path, text):
         f.write(text)
 
 
-def _run_jiecc_compile(jiecc, root, path, out_xml):
-    return subprocess.run(
+def _run_jiecc_compile(jiecc, root, path, out_xml, timeout):
+    return _run_jiecc(
         [jiecc, '-c', path, '-I', root, '-I', os.path.join(root, 'sys'),
-         '-o', out_xml],
-        capture_output=True, text=True, encoding='utf-8', errors='replace')
+         '-o', out_xml], timeout)
 
 
 # Line number the probed expression sits on in each generated probe file.
@@ -305,13 +329,13 @@ def _compile_probe(expr):
             'END_TEST_S\n' % expr)
 
 
-def _check_missing_cases(jiecc, root, tmpdir):
+def _check_missing_cases(jiecc, root, tmpdir, timeout):
     """[M7] Too few arguments must be rejected by the preprocessor (PP34)."""
     out = []
     for j, expr in enumerate(_MISSING_CASES):
         path = os.path.join(tmpdir, 'missing_{}.iec'.format(j))
         _write(path, '{#include <jiecunit.iec>}\n%s\n' % expr)
-        proc = _run_jiecc_preprocess(jiecc, root, path)
+        proc = _run_jiecc_preprocess(jiecc, root, path, timeout)
         where = ':{}.'.format(_MISSING_PROBE_LINE)
         if proc.returncode == 0:
             out.append('{}: expected `jiecc -E` to fail, but it succeeded'.format(expr))
@@ -324,7 +348,7 @@ def _check_missing_cases(jiecc, root, tmpdir):
     return out
 
 
-def _check_empty_cases(jiecc, root, tmpdir):
+def _check_empty_cases(jiecc, root, tmpdir, timeout):
     """[M8] An empty argument list must still fail at the call site.
 
     Returns (control_error, failures). control_error is None when the
@@ -336,7 +360,7 @@ def _check_empty_cases(jiecc, root, tmpdir):
     control = os.path.join(tmpdir, 'control.iec')
     _write(control, _compile_probe(_COMPILE_CONTROL))
     proc = _run_jiecc_compile(jiecc, root, control,
-                              os.path.join(tmpdir, 'control.xml'))
+                              os.path.join(tmpdir, 'control.xml'), timeout)
     if proc.returncode != 0:
         control_error = 'control {}: expected `jiecc -c` to succeed, got: {}'.format(
             _COMPILE_CONTROL, proc.stderr.strip()[:200])
@@ -348,7 +372,7 @@ def _check_empty_cases(jiecc, root, tmpdir):
         path = os.path.join(tmpdir, 'empty_{}.iec'.format(j))
         _write(path, _compile_probe(expr))
         proc = _run_jiecc_compile(jiecc, root, path,
-                                  os.path.join(tmpdir, 'empty_{}.xml'.format(j)))
+                                  os.path.join(tmpdir, 'empty_{}.xml'.format(j)), timeout)
         if proc.returncode == 0:
             out.append('{}: expected `jiecc -c` to fail, but it succeeded'.format(expr))
         elif 'INVALID_SYNTAX' not in proc.stderr:
@@ -368,6 +392,10 @@ def main():
                         help='Path to the jiecc executable. '
                              'Falls back to the JIECC environment variable, '
                              'then to jiecc/jiecc.exe on PATH.')
+    parser.add_argument('--timeout', type=int, default=300,
+                        help='Timeout in seconds for each jiecc run (default: 300). '
+                             'A run that times out is killed together with jiepp '
+                             'and fails the check.')
     args = parser.parse_args()
     jiecc = jiecc_common.resolve_jiecc(args.jiecc)
     root = jiecc_common.repo_root()
@@ -390,15 +418,18 @@ def main():
     try:
         with open(probe, 'w', encoding='utf-8', newline='\n') as f:
             f.write(probe_text)
-        proc = _run_jiecc_preprocess(jiecc, root, probe)
+        proc = _run_jiecc_preprocess(jiecc, root, probe, args.timeout)
         if proc.returncode != 0 or 'error:' in proc.stderr:
             print(proc.stdout[-2000:])
             print(proc.stderr[-2000:], file=sys.stderr)
             print('error: jiecc -E failed.', file=sys.stderr)
             return 1
         blocks = _split_blocks(proc.stdout)
-        missing_failures = _check_missing_cases(jiecc, root, tmpdir)
-        control_error, empty_failures = _check_empty_cases(jiecc, root, tmpdir)
+        missing_failures = _check_missing_cases(jiecc, root, tmpdir, args.timeout)
+        control_error, empty_failures = _check_empty_cases(jiecc, root, tmpdir, args.timeout)
+    except JieccTimeout as e:
+        print('error: {}.'.format(e), file=sys.stderr)
+        return 1
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
 

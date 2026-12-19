@@ -43,9 +43,21 @@ TEST_S(test_long_values)
 	EXPECT_TRUE_MSG(false, jiec_concat(value_a, value_b));
 END_TEST_S
 
+TEST_S(test_long_array_name)
+	var
+		values_with_a_long_nam: array[0..2] of dint := [1, 2, 3];
+		other_values: array[0..2] of dint := [1, 9, 3];
+	end
+	// The array name (22 characters) fits EXPRESSION_MAX_SIZE (24); the text
+	// of its element with the index (25 characters) is cut to 23.
+	EXPECT_EQ_ARRAY_DINT(values_with_a_long_nam, other_values, 3);
+	EXPECT_EQ_ARRAY_DINT(other_values, values_with_a_long_nam, 3);
+END_TEST_S
+
 DEFINE_CONFIGURATION(
 	_JIEC_TESTNAMES_LIST_(
 		test_long_trace,
-		test_long_values
+		test_long_values,
+		test_long_array_name
 	)
 )

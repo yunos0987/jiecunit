@@ -9,7 +9,8 @@ test/golden/<name>.out.
 
 Before the comparison the output is normalized so that it does not depend on
 the machine:
-  - the elapsed-time suffix such as "(123us)" or "(n/a)" becomes "(<time>)",
+  - an elapsed-time suffix such as "(123us)" becomes "(<time>)" (jier
+    prints "(n/a)", which is kept as it is),
   - the absolute repository path becomes "<root>",
   - backslashes inside paths that end with ".iec" become slashes.
 
@@ -33,10 +34,19 @@ the case path, and review the new .out file (git diff) before committing it.
 The .out files contain source line numbers, so editing a case usually needs
 --update as well. A run that times out is never written by --update.
 
+A case that runs longer than --timeout (default: 300 seconds) is stopped
+together with the processes jiecc started (jiepp), and fails with the output
+read so far (see scripts/jiecc_common.py). Ctrl-C stops the running cases the
+same way.
+
+--self-test checks the normalization and the golden-args handling; the
+timeout is checked by the self-test of scripts/jiecc_common.py.
+
 Usage:
   python scripts/check_golden.py
   python scripts/check_golden.py --update            # rewrite every .out
   python scripts/check_golden.py test/golden/x.iec   # only the given cases
+  python scripts/check_golden.py --self-test
 """
 import argparse
 import concurrent.futures
@@ -45,11 +55,10 @@ import glob
 import os
 import re
 import shlex
-import signal
-import subprocess
+import shutil
 import sys
+import tempfile
 import threading
-import time
 
 # The sibling modules in scripts/ are imported by name; make that work also
 # for "python -m scripts.<name>" and "python -I scripts/<name>.py".
@@ -71,65 +80,6 @@ _running_lock = threading.Lock()
 _stopping = False
 
 
-# After a case is killed, how long to wait for the rest of its output. A
-# process that is not in the killed tree can still hold the pipe open.
-_DRAIN_TIMEOUT = 5
-
-
-def _popen(cmd, **kwargs):
-    # type: (list, ...) -> subprocess.Popen
-    """Popen with stdout/stderr in one pipe, in a process group of its own on
-    POSIX so that _kill_tree can stop the children of the process too."""
-    if os.name != 'nt':
-        kwargs['start_new_session'] = True
-    return subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            **kwargs)
-
-
-def _kill_tree(proc):
-    # type: (subprocess.Popen) -> None
-    """Kill the process and everything it started (jiecc starts jiepp).
-
-    Killing only the process leaves its children running, and a child that
-    keeps the output pipe open would block the read of the output."""
-    if os.name == 'nt':
-        try:
-            subprocess.run(['taskkill', '/F', '/T', '/PID', str(proc.pid)],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                           timeout=_DRAIN_TIMEOUT)
-        except (OSError, subprocess.SubprocessError):
-            pass
-    else:
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except OSError:
-            pass
-    try:
-        proc.kill()
-    except OSError:
-        pass
-
-
-def _communicate(proc, timeout):
-    # type: (subprocess.Popen, int) -> tuple
-    """Return (output, exit code or None when timed out). Never waits longer
-    than timeout plus _DRAIN_TIMEOUT."""
-    try:
-        raw, _ = proc.communicate(timeout=timeout)
-        return raw, proc.returncode
-    except subprocess.TimeoutExpired:
-        pass
-    _kill_tree(proc)
-    try:
-        raw, _ = proc.communicate(timeout=_DRAIN_TIMEOUT)
-    except subprocess.TimeoutExpired as e:
-        # Something outside the killed tree still holds the pipe: use what
-        # was read so far. The pipe is not closed here: on Windows close()
-        # waits for the thread that is reading it.
-        raw = e.output
-    return raw, None
-
-
 def _stop_running():
     # type: () -> None
     global _stopping
@@ -137,7 +87,7 @@ def _stop_running():
         _stopping = True
         procs = list(_running)
     for proc in procs:
-        _kill_tree(proc)
+        jiecc_common.kill_tree(proc)
 
 
 def _case_args(path):
@@ -178,13 +128,14 @@ def run_case(jiecc, root, path, timeout):
     rel = os.path.relpath(path, root).replace('\\', '/')
     cmd = [jiecc, '--run', rel, '-I', root, '-I', os.path.join(root, 'sys')] + _case_args(path)
     recordable = True
-    proc = _popen(cmd, cwd=root)
+    # A timeout kills jiecc together with jiepp (see jiecc_common.communicate).
+    proc = jiecc_common.popen(cmd, cwd=root)
     with _running_lock:
         _running.add(proc)
         if _stopping:
-            _kill_tree(proc)
+            jiecc_common.kill_tree(proc)
     try:
-        raw, code = _communicate(proc, timeout)
+        raw, _, code = jiecc_common.communicate(proc, timeout)
         if code is None:
             code = 'timeout after {}s'.format(timeout)
             recordable = False
@@ -210,55 +161,43 @@ def _run_case_or_error(jiecc, root, path, timeout):
     return actual, recordable, None
 
 
-_GRANDCHILD_CODE = (
-    'import subprocess, sys, time\n'
-    'grandchild = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])\n'
-    'print(grandchild.pid, flush=True)\n'
-    'time.sleep(60)\n')
-
-
-def _pid_alive(pid):
-    # type: (int) -> bool
-    if os.name == 'nt':
-        out = subprocess.run(['tasklist', '/FI', 'PID eq {}'.format(pid), '/NH'],
-                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        return str(pid) in out.stdout.decode('utf-8', errors='replace').split()
-    try:
-        os.kill(pid, 0)
-    except OSError:
-        return False
-    return True
-
-
 def self_test():
     # type: () -> int
-    """A case that starts a long-running child that keeps the output pipe
-    open must end at the timeout (the child killed with it), not when the
-    child ends."""
-    timeout = 2
-    margin = 6  # a run without the kill of the tree waits 60s
-    start = time.time()
-    proc = _popen([sys.executable, '-c', _GRANDCHILD_CODE])
+    """Check normalize() and the golden-args handling of _case_args(). (The
+    timeout of a case, which kills jiecc together with the processes it
+    started, is checked by the self-test of scripts/jiecc_common.py.)"""
+    failed = []
+    root = 'C:\\work\\jiecunit'
+    text = normalize('C:\\work\\jiecunit\\test\\a.iec:3.0: x (123us)\r\n'
+                     'C:/work/jiecunit/b.iec:1: y (n/a)\r\n', root)
+    expected = '<root>/test/a.iec:3.0: x (<time>)\n<root>/b.iec:1: y (n/a)\n'
+    if text != expected:
+        failed.append('normalize() returned {!r}, expected {!r}'.format(text, expected))
+    tmpdir = tempfile.mkdtemp(prefix='jiecunit_check_golden_')
     try:
-        raw, code = _communicate(proc, timeout)
+        for lines, expected in (
+                (['x'], list(_DEFAULT_ARGS)),
+                (['// golden-args: --max-cycles 50 -Wno-error --allow-narrowing'],
+                 ['-Wundef', '--max-cycles', '50', '--allow-narrowing']),
+                (['x', '// golden-args: --max-cycles 50'], ValueError)):
+            path = os.path.join(tmpdir, 'case.iec')
+            with open(path, 'w', encoding='utf-8', newline='\n') as f:
+                f.write('\n'.join(lines) + '\n')
+            try:
+                actual = _case_args(path)
+            except ValueError as e:
+                actual = ValueError
+                detail = str(e)
+            else:
+                detail = repr(actual)
+            if actual != expected:
+                failed.append('_case_args() of {!r} returned {}, expected {!r}'.format(
+                    lines, detail, expected))
     finally:
-        _kill_tree(proc)
-    elapsed = time.time() - start
-    if code is not None:
-        print('FAIL: the case was not reported as timed out (exit code {}).'.format(code))
-        return 1
-    if elapsed > timeout + margin:
-        print('FAIL: the timed out case took {:.1f}s (timeout {}s).'.format(elapsed, timeout))
-        return 1
-    words = (raw or b'').decode('utf-8', errors='replace').split()
-    if not words or not words[0].isdigit():
-        print('FAIL: the case did not report the process id of its child: {!r}'.format(raw))
-        return 1
-    deadline = time.time() + 3
-    while _pid_alive(int(words[0])) and time.time() < deadline:
-        time.sleep(0.1)
-    if _pid_alive(int(words[0])):
-        print('FAIL: the child of the case is still running (process id {}).'.format(words[0]))
+        shutil.rmtree(tmpdir, ignore_errors=True)
+    for line in failed:
+        print('FAIL: ' + line)
+    if failed:
         return 1
     print('OK: check_golden self-test passed.')
     return 0

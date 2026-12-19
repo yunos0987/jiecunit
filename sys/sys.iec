@@ -68,9 +68,6 @@
 	_DEFINE_SYS_IN_POU_();
 }
 
-{#define inc(v) v := (v) + 1}
-{#define dec(v) v := (v) - 1}
-
 {#define reset_console() Console_initialize(_CONSOLE_)}
 {#define puts(line) Console_puts(_CONSOLE_, line)}
 {#define print(text) Console_print(_CONSOLE_, text)}
@@ -260,15 +257,15 @@ empty one), a question mark matches any one character, and every other
 character matches itself (upper and lower case differ). The whole string must
 match: an empty pattern matches only an empty string.
 @input pattern_str The pattern.
-@input s The string to match.
-@return True if s matches the pattern.}*)
+@input text_str The string to match.
+@return True if text_str matches the pattern.}*)
 function jiec_wildcard_match: bool
 	_PROLOGUE_OF_FUNCTION_FOR_SYS_();
 	var_input
 		(*{doc The pattern.}*)
 		pattern_str: string[STRING_MAX_SIZE];
 		(*{doc The string to match.}*)
-		s: string[STRING_MAX_SIZE];
+		text_str: string[STRING_MAX_SIZE];
 	end
 	var_temp
 		pattern_size: dint;
@@ -277,7 +274,7 @@ function jiec_wildcard_match: bool
 		pattern_index: dint;
 		s_index: dint;
 		// The position of the last star in the pattern (0 before the first
-		// one), and the position in s where the part after it starts.
+		// one), and the position in text_str where the part after it starts.
 		star_index: dint;
 		star_s_index: dint;
 		pattern_char: string[8];
@@ -285,11 +282,11 @@ function jiec_wildcard_match: bool
 	end
 	// A pattern without wildcards: compare the strings (no loop over the characters).
 	if (jiec_find(pattern_str, '*') = 0) and (jiec_find(pattern_str, '?') = 0) then
-		jiec_wildcard_match := pattern_str = s;
+		jiec_wildcard_match := pattern_str = text_str;
 		return;
 	end_if;
 	pattern_size := len(pattern_str);
-	s_size := len(s);
+	s_size := len(text_str);
 	pattern_index := 1;
 	s_index := 1;
 	star_index := 0;
@@ -304,7 +301,7 @@ function jiec_wildcard_match: bool
 				star_s_index := s_index;
 				pattern_index := pattern_index + 1;
 				advanced := true;
-			elsif (pattern_char = '?') or (pattern_char = mid(s, 1, _jiec_to_strpos(s_index))) then
+			elsif (pattern_char = '?') or (pattern_char = mid(text_str, 1, _jiec_to_strpos(s_index))) then
 				pattern_index := pattern_index + 1;
 				s_index := s_index + 1;
 				advanced := true;
@@ -337,33 +334,37 @@ end
 Encloses the string in quote characters, and escapes every quote character and
 every dollar sign in it with a dollar sign. A carriage return, a line feed, a
 tab and a form feed are written as a dollar sign followed by R, L, T and P
-respectively, so the result is a valid ST literal. The result is at most
-STRING_MAX_SIZE - 1 characters long (the size of a STRING includes the
-terminator on OMRON). If the whole result does not fit, the quoted part is cut
-off before an escape sequence or a character, never inside an escape sequence,
-and followed by three dots after the closing quote character.
-@input s The string to quote.
+respectively. Every other control character (the codes 1 to 31 and 127) is
+written as a dollar sign followed by its code in two hexadecimal digits (an
+escape character, code 27, as a dollar sign followed by 1B), so the result is a
+valid ST literal. The result is at most STRING_MAX_SIZE - 1 characters long
+(the size of a STRING includes the terminator on OMRON). If the whole result
+does not fit, the quoted part is cut off before an escape sequence or a
+character, never inside an escape sequence, and followed by three dots after
+the closing quote character.
+@input source_text The string to quote.
 @return The quoted string.}*)
 function jiec_quote: string[STRING_MAX_SIZE]
 	_PROLOGUE_OF_FUNCTION_FOR_SYS_();
 	var_input
 		(*{doc The string to quote.}*)
-		s: string[STRING_MAX_SIZE];
+		source_text: string[STRING_MAX_SIZE];
 	end
 	var_temp
 		index: dint;
 		size: dint;
-		piece: string[8]; // a character (multi-byte ones too) or its two-character escape
+		piece: string[8]; // a character (multi-byte ones too) or its escape sequence
 		quoted: string[STRING_MAX_SIZE];
 		cut_size: dint; // the length of the longest part of quoted that leaves room for the three dots
 		cut: bool;
+		control_index: dint; // the position of piece among the control characters (0: not one)
 	end
 	quoted := '$'';
 	cut_size := 1;
 	cut := false;
-	size := len(s);
+	size := len(source_text);
 	for index := 1 to size do
-		piece := mid(s, 1, _jiec_to_strpos(index));
+		piece := mid(source_text, 1, _jiec_to_strpos(index));
 		if piece = '$'' then
 			piece := '$$$'';
 		elsif piece = '$$' then
@@ -376,6 +377,14 @@ function jiec_quote: string[STRING_MAX_SIZE]
 			piece := '$$T';
 		elsif piece = '$P' then
 			piece := '$$P';
+		else
+			// The character at position k of the first list has the code k
+			// (k = 1 to 31), the last one the code 127; the second list has
+			// their codes in two hexadecimal digits at position 2 * k - 1.
+			control_index := jiec_find('$01$02$03$04$05$06$07$08$09$0A$0B$0C$0D$0E$0F$10$11$12$13$14$15$16$17$18$19$1A$1B$1C$1D$1E$1F$7F', piece);
+			if control_index > 0 then
+				piece := concat('$$', mid('0102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F7F', 2, _jiec_to_strpos(2 * control_index - 1)));
+			end_if;
 		end_if;
 		// Keep room for the closing quote and the terminator (the size of a
 		// STRING includes it on OMRON).

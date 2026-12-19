@@ -8,154 +8,269 @@ TEST_S(test_jiectest_validate_near)
 		big: lreal := 1.0e308;
 		inf_value: lreal;
 		nan_value: lreal;
+		just_above: lreal;
 	end
 	inf_value := big * 10.0;
 	nan_value := inf_value - inf_value;
+	// Fact: Identical values are within the tolerance.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, 1.0, 1.0, 0.0001, 'identical values should be within tolerance', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_TRUE(dead_or_alive);
 
+	// Fact: Values whose difference is below the tolerance pass.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, 1.0, 1.00001, 0.0001, 'values within absolute error tolerance should pass', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_TRUE(dead_or_alive);
 
+	// Fact: A difference exactly equal to the tolerance passes (the comparison is inclusive, <=).
+	// (1.0, 1.25 and 0.25 are exact in binary, so the difference is exactly the tolerance.)
+		// Arrange
 	JiecTest_initialize(jt);
-	dead_or_alive := JiecTest_validateNEAR(jt, 1.0, 1.0001, 0.0001, 'values at the boundary of tolerance should pass', false, TestName, __LINE__, '', '', '');
+		// Act
+	dead_or_alive := JiecTest_validateNEAR(jt, 1.0, 1.25, 0.25, 'values at the boundary of tolerance should pass', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_TRUE(dead_or_alive);
 
+	// Fact: A difference one ULP above the tolerance fails.
+	// (1.25 + 2^-52 is the next LREAL above 1.25; the difference 0.25 + 2^-52 is exact.)
+		// Arrange
 	JiecTest_initialize(jt);
+	just_above := 1.25 + JiecTest_pow2(-52);
+		// Act
+	dead_or_alive := JiecTest_validateNEAR(jt, 1.0, just_above, 0.25, 'values just beyond the boundary of tolerance should fail', false, TestName, __LINE__, '', '', '');
+		// Assert
+	EXPECT_FALSE(dead_or_alive);
+
+	// Fact: Values whose difference exceeds the tolerance fail.
+		// Arrange
+	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, 1.0, 1.001, 0.0001, 'values exceeding absolute error tolerance should fail', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_FALSE(dead_or_alive);
 
+	// Fact: Negative values within the tolerance pass.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, -1.0, -1.00001, 0.0001, 'negative values within tolerance should pass', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_TRUE(dead_or_alive);
 
+	// Fact: Values of different signs pass when the difference across zero is within the tolerance.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, 1.0, -1.0, 2.1, 'positive and negative values within tolerance should pass', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_TRUE(dead_or_alive);
 
+	// Fact: Values of different signs fail when the difference across zero exceeds the tolerance.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, 1.0, -1.0, 1.9, 'positive and negative values exceeding tolerance should fail', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_FALSE(dead_or_alive);
 
+	// Fact: A zero tolerance accepts identical values.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, 5.0, 5.0, 0.0, 'zero tolerance with identical values should pass', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_TRUE(dead_or_alive);
 
+	// Fact: A zero tolerance rejects different values.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, 5.0, 5.00001, 0.0, 'zero tolerance with different values should fail', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_FALSE(dead_or_alive);
 
+	// Fact: The tolerance is absolute, also for large values.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, 1000000.0, 1000000.1, 0.5, 'large numbers within tolerance should pass', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_TRUE(dead_or_alive);
 
+	// Fact: The tolerance is absolute, also for small values.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, 0.000001, 0.000002, 0.000001, 'small numbers within tolerance should pass', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_TRUE(dead_or_alive);
 
+	// Fact: A value near zero is within a tolerance larger than the value.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, 0.0, 0.0001, 0.001, 'zero values with tolerance should pass', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_TRUE(dead_or_alive);
 
 	// Fact: A NaN is never near.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, nan_value, 1.0, 1.0, 'NEAR(nan_value, 1.0, 1.0)', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_FALSE(dead_or_alive);
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, 1.0, nan_value, 1.0, 'NEAR(1.0, nan_value, 1.0)', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_FALSE(dead_or_alive);
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, nan_value, nan_value, inf_value, 'NEAR(nan_value, nan_value, inf_value)', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_FALSE(dead_or_alive);
 
 	// Fact: Equal infinities are near, even with a zero tolerance.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, inf_value, inf_value, 0.0, 'NEAR(inf_value, inf_value, 0.0)', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_TRUE(dead_or_alive);
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, -inf_value, -inf_value, 0.0, 'NEAR(-inf_value, -inf_value, 0.0)', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_TRUE(dead_or_alive);
 
 	// Fact: Other infinities are near only with an infinite tolerance (as in Google Test).
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, inf_value, -inf_value, 1.0, 'NEAR(inf_value, -inf_value, 1.0)', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_FALSE(dead_or_alive);
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, inf_value, -inf_value, inf_value, 'NEAR(inf_value, -inf_value, inf_value)', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_TRUE(dead_or_alive);
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, inf_value, 1.0, 1.0, 'NEAR(inf_value, 1.0, 1.0)', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_FALSE(dead_or_alive);
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, inf_value, 1.0, inf_value, 'NEAR(inf_value, 1.0, inf_value)', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_TRUE(dead_or_alive);
 
 	// Fact: A finite difference is within an infinite tolerance.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, 1.0, 1.0e300, inf_value, 'NEAR(1.0, 1.0e300, inf_value)', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_TRUE(dead_or_alive);
 
 	// Fact: 0.0 and -0.0 are near with a zero tolerance.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, 0.0, -0.0, 0.0, 'NEAR(0.0, -0.0, 0.0)', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_TRUE(dead_or_alive);
 
 	// Fact: A negative tolerance is rejected, even for equal values.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, 1.0, 1.0, -0.1, 'NEAR(1.0, 1.0, -0.1)', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_FALSE(dead_or_alive);
 
 	// Fact: A NaN tolerance always fails, even for equal values.
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, 1.0, 1.0, nan_value, 'NEAR(1.0, 1.0, nan_value)', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_FALSE(dead_or_alive);
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, 1.0, 1.5, nan_value, 'NEAR(1.0, 1.5, nan_value)', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_FALSE(dead_or_alive);
+		// Arrange
 	JiecTest_initialize(jt);
+		// Act
 	dead_or_alive := JiecTest_validateNEAR(jt, inf_value, inf_value, nan_value, 'NEAR(inf_value, inf_value, nan_value)', false, TestName, __LINE__, '', '', '');
+		// Assert
 	EXPECT_FALSE(dead_or_alive);
 END_TEST_S
 
 // Test EXPECT_NEAR and ASSERT_NEAR macros
 TEST_S(test_near_macros)
-	// Test EXPECT_NEAR with valid cases
+	// Fact: EXPECT_NEAR passes for values within the tolerance.
+		// Arrange/Act/Assert
 	EXPECT_NEAR(1.0, 1.0001, 0.001);
 	EXPECT_NEAR(3.14159, 3.14, 0.01);
 	EXPECT_NEAR(-2.5, -2.499, 0.01);
 	EXPECT_NEAR(0.0, 0.001, 0.01);
 
-	// Test EXPECT_NEAR_MSG with meaningful messages  
+	// Fact: EXPECT_NEAR_MSG passes for values within the tolerance, with a message.
+		// Arrange/Act/Assert
 	EXPECT_NEAR_MSG(100.0, 100.1, 0.2, 'Values should be approximately equal');
 	EXPECT_NEAR_MSG(-50.0, -49.99, 0.1, 'Negative values near comparison');
 
-	// Test ASSERT_NEAR with valid cases
+	// Fact: ASSERT_NEAR passes for values within the tolerance.
+		// Arrange/Act/Assert
 	ASSERT_NEAR(2.718, 2.72, 0.01);
 	ASSERT_NEAR(-1.414, -1.41, 0.01);
 
-	// Test ASSERT_NEAR_MSG with meaningful messages
+	// Fact: ASSERT_NEAR_MSG passes for values within the tolerance, with a message.
+		// Arrange/Act/Assert
 	ASSERT_NEAR_MSG(1.0, 1.005, 0.01, 'Critical precision test must pass');
 
-	// Test edge cases for NEAR functionality
-	// Test with very small tolerances
+	// Fact: EXPECT_NEAR passes with a very small tolerance.
+		// Arrange/Act/Assert
 	EXPECT_NEAR(1.0, 1.0000001, 0.000001);
-	
-	// Test with large tolerances
+
+	// Fact: EXPECT_NEAR passes with a large tolerance.
+		// Arrange/Act/Assert
 	EXPECT_NEAR(100.0, 150.0, 100.0);
-	
-	// Test with a negative tolerance: it is rejected (the check fails)
+
+	// Fact: EXPECT_NEAR rejects a negative tolerance (the check fails).
+		// Arrange/Act/Assert
 	EXPECT_NONFATAL_FAILURE(EXPECT_NEAR(5.0, 5.1, -0.2), 'must not be negative');
-	
-	// Test symmetry: NEAR(a,b,tol) should equal NEAR(b,a,tol)
+
+	// Fact: EXPECT_NEAR is symmetric in its two values.
+		// Arrange/Act/Assert
 	EXPECT_NEAR(7.5, 7.3, 0.5);
 	EXPECT_NEAR(7.3, 7.5, 0.5);
-	
-	// Test boundary conditions
-	EXPECT_NEAR(10.0, 10.1, 0.1);  // exactly at tolerance boundary
-	EXPECT_NEAR(-10.0, -10.1, 0.1); // negative boundary
-	
-	// Test with identical values and zero tolerance  
+
+	// Fact: EXPECT_NEAR passes when the difference is exactly the tolerance, for positive and negative values.
+	// (The values are exact in binary, so the difference is exactly 0.25.)
+		// Arrange/Act/Assert
+	EXPECT_NEAR(10.0, 10.25, 0.25);
+	EXPECT_NEAR(-10.0, -10.25, 0.25);
+
+	// Fact: EXPECT_NEAR passes for identical values with a zero tolerance.
+		// Arrange/Act/Assert
 	EXPECT_NEAR(42.0, 42.0, 0.0);
 END_TEST_S

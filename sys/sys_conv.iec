@@ -59,6 +59,9 @@
 	{#define dword_to_string(...) udint_to_string(__VA_ARGS__)}
 {#endif}
 
+// CODESYS has its own BOOL_TO_STRING, which returns 'TRUE' / 'FALSE'. It is
+// used as it is, to follow the implementation of the vendor, so the text of a
+// BOOL value differs in case from the other targets ('true' / 'false').
 {#if not (_CODESYS or _JIEC_JIER_HAS_STD_CONV)}
 (*{doc Convert a boolean value to a string representation.
 @input in The boolean value to convert.
@@ -106,7 +109,9 @@ the PLC tools do not multiply or divide a TIME value by a number. It works
 without 64-bit integers and never computes a duration longer than value.
 @input value The duration; must not be negative.
 @input unit The unit; must be positive.
-@return The number of whole units in value (at most 2147483647).}*)
+@return The number of whole units in value (at most 2147483647).
+	0 when unit is not positive (nothing can be counted), as jiec_time_remainder
+	then returns value.}*)
 function jiec_time_quotient: dint
 	_PROLOGUE_OF_FUNCTION_FOR_SYS_();
 	var_input
@@ -121,6 +126,11 @@ function jiec_time_quotient: dint
 		chunk_count: dint;
 	end
 	jiec_time_quotient := 0;
+	if unit <= time#0s then
+		// A zero unit would count up to the maximum, and a negative unit would
+		// make the subtractions below overflow.
+		return;
+	end_if;
 	remaining := value;
 	while remaining >= unit do
 		// Take the largest unit * 2^k that fits (the subtraction avoids a
@@ -195,18 +205,18 @@ end
 	{#define _jiec_subsecond_to_nsec(...) (time_to_usec_dint(__VA_ARGS__) * 1000 + jiec_time_quotient(jiec_time_remainder(__VA_ARGS__, time#0.001ms), time#0.000001ms))}
 {#endif}
 
-(*{doc Convert a time value to text in the form of a duration literal of IEC 61131-3.
+(*{doc Convert a duration to text in the form of a duration literal of IEC 61131-3.
 The form is "T#[-][<d>d][<h>h][<m>m][<s>s][<ms>ms]", for example
 "T#1h30m5s250ms"; a part that is 0 is left out, and 0 is "T#0s". A fraction of
 a millisecond is written with a decimal point, down to nanoseconds
 ("T#250.123456ms"); the units us and ns are not used. Unlike a conversion
 through an integer of microseconds, long durations are not cut off.
-@input in The time value to convert.
+@input in The duration to convert.
 @return The text.}*)
 function time_to_literal: string[64]
 	_PROLOGUE_OF_FUNCTION_FOR_SYS_();
 	var_input
-		(*{doc The time value to convert.}*)
+		(*{doc The duration to convert.}*)
 		in: time;
 	end
 	var_temp

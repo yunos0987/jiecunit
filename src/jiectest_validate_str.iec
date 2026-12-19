@@ -56,6 +56,8 @@ function JiecTest_validateSTR_CONTAINS: bool
 end
 
 (*{doc The source text of an array element for the failure of EXPECT_EQ_ARRAY_*: text[index].
+A text longer than EXPRESSION_MAX_SIZE - 1 characters is cut to that length
+(one character is left for the terminator on OMRON).
 @input array_text The source text of the array; empty if there is none.
 @input index The index of the element.
 @return The text of the element, or an empty string if array_text is empty.}*)
@@ -67,10 +69,22 @@ function JiecTest_indexedText: string[EXPRESSION_MAX_SIZE]
 		(*{doc The index of the element.}*)
 		index: dint;
 	end
+	var_temp
+		element_text: string[STRING_MAX_SIZE];
+		kept_size: dint;
+	end
 	if array_text = '' then
 		JiecTest_indexedText := '';
 	else
-		JiecTest_indexedText := jiec_concat(array_text, '[', dint_to_string(index), ']');
+		element_text := jiec_concat(array_text, '[', dint_to_string(index), ']');
+		// Cut a longer text explicitly: jier (Jiecc 9.10.0) stops on a string
+		// that does not fit. left is given at most the length of the text (on
+		// jier, a larger length gives an empty string).
+		kept_size := len(element_text);
+		if kept_size > EXPRESSION_MAX_SIZE - 1 then
+			kept_size := EXPRESSION_MAX_SIZE - 1;
+		end_if;
+		JiecTest_indexedText := left(element_text, _jiec_to_strpos(kept_size));
 	end_if;
 end
 
