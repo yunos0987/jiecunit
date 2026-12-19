@@ -154,16 +154,21 @@ def compile_suite(jiecc, root, suite, target, outdir, timeout, flags, stem=None)
     return True, ''
 
 
-def write_junit(suite, output, junit_dir):
-    # type: (str, str, str) -> str
-    """Write the JUnit XML of a run to <junit_dir>/<suite stem>.xml.
+def write_junit(suite, output, junit_dir, stem=None):
+    # type: (str, str, str, str) -> str
+    """Write the JUnit XML of a run to <junit_dir>/<stem>.xml.
+
+    stem is the name from output_stems(), so that two suites with the same
+    file name in different directories do not write the same file; without
+    it the suite file name without the extension is used.
 
     Returns '' on success, or a description of the problem (the XML could not
     be written, or the converter found a problem with the run)."""
+    stem = stem or _suite_stem(suite)
     try:
         os.makedirs(junit_dir, exist_ok=True)
-        xml, problems = jiecunit_to_junit.convert(output, _suite_stem(suite))
-        with open(os.path.join(junit_dir, _suite_stem(suite) + '.xml'), 'w',
+        xml, problems = jiecunit_to_junit.convert(output, stem)
+        with open(os.path.join(junit_dir, stem + '.xml'), 'w',
                   encoding='utf-8', newline='\n') as f:
             f.write(xml)
     except Exception as e:  # report it as a failed run instead of a traceback
@@ -171,8 +176,8 @@ def write_junit(suite, output, junit_dir):
     return '; '.join('junit: ' + p for p in problems)
 
 
-def run_suite(jiecc, root, suite, max_cycles, timeout, flags, junit_dir=None):
-    # type: (str, str, str, int, int, list, str) -> tuple
+def run_suite(jiecc, root, suite, max_cycles, timeout, flags, junit_dir=None, stem=None):
+    # type: (str, str, str, int, int, list, str, str) -> tuple
     cmd = [
         jiecc, '--run', suite,
         '-I', root,
@@ -186,13 +191,13 @@ def run_suite(jiecc, root, suite, max_cycles, timeout, flags, junit_dir=None):
         # until the timeout.
         detail = 'timed out after {}s'.format(timeout)
         if junit_dir:
-            junit_problem = write_junit(suite, output, junit_dir)
+            junit_problem = write_junit(suite, output, junit_dir, stem)
             if junit_problem:
                 detail += '\n' + junit_problem
         return False, detail
     lines = output.splitlines()
     if junit_dir:
-        junit_problem = write_junit(suite, output, junit_dir)
+        junit_problem = write_junit(suite, output, junit_dir, stem)
         if junit_problem:
             return False, junit_problem + '\n' + output
 
@@ -293,6 +298,18 @@ def self_test():
     stems = output_stems(['test/test.iec', 'test/../test/test.iec'])
     if len(set(stems.values())) != 1 or stems['test/test.iec'] != 'test':
         failed.append('the same suite written twice must keep its name: {!r}'.format(stems))
+    # The JUnit files of two suites with the same file name must not overwrite
+    # each other.
+    stems = output_stems(['a/test.iec', 'b/test.iec'])
+    junit_dir = tempfile.mkdtemp(prefix='jiecunit_selftest_')
+    try:
+        for suite in sorted(stems):
+            write_junit(suite, '', junit_dir, stems[suite])
+        written = sorted(os.listdir(junit_dir))
+        if written != ['a__test.xml', 'b__test.xml']:
+            failed.append('JUnit files of suites with the same file name: {!r}'.format(written))
+    finally:
+        shutil.rmtree(junit_dir, ignore_errors=True)
     for line in failed:
         print('FAIL: ' + line)
     if failed:
@@ -413,9 +430,10 @@ def main():
                 pool.shutdown(wait=True, cancel_futures=True)
 
         if do_run:
+            run_stems = output_stems(args.suites)
             for suite in args.suites:
                 ok, detail = run_suite(jiecc, root, suite, args.max_cycles, args.timeout, flags,
-                                       args.junit_dir)
+                                       args.junit_dir, run_stems[suite])
                 results.append(('run', suite, '-', ok, detail))
                 all_ok = all_ok and ok
 

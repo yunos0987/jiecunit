@@ -29,6 +29,7 @@
 - CODESYS 向けの XML で、doc の英語の time が `ltime` になっていました（`sys/sys_conv.iec` が CODESYS で `time` を `ltime` に定義するため。「given at compile ltime」など 7 か所。`samples/sample_pous.iec` を含む）。言い換えました。
 - `jiec_time_quotient`（`sys/sys_conv.iec`）は、`unit` が 0 のとき最大値（2147483647）を返し、負のとき TIME の範囲を超える計算をしていました。`unit` が 0 以下なら 0 を返します（`jiec_time_remainder` は、そのとき `value` をそのまま返します）。
 - `scripts/jiecunit_to_junit.py` は、`-o` なしで標準出力に書くとき、日本語版 Windows では cp932 で書いていました。XML 宣言の UTF-8 と食い違い、cp932 にない文字（`µ` など）があると UnicodeEncodeError で止まっていました。標準出力にも UTF-8・LF で書きます。`-o` のファイルに書けないときは、トレースバックではなく終了コード 2 にします。
+- `scripts/run_tests.py --junit-dir` は、ファイル名が同じでディレクトリの違うスイート（`a/test.iec` と `b/test.iec`）を一緒に渡すと、JUnit の XML を同じ `test.xml` に書き、後のスイートが前のスイートの結果を上書きしていました。コンパイルの出力と同じく、そのようなスイートはパスから作った名前（`a__test.xml`・`b__test.xml`）で書きます。名前が重ならないスイートのファイル名は変わりません。
 
 ### その他 / Other
 
