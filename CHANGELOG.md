@@ -38,6 +38,7 @@
 - `scripts/run_tests.py`・`scripts/check_macro_expansion.py` は、jiecc がタイムアウトしたとき、jiecc だけを止めていました。jiecc が起動した jiecc・jiepp が出力のパイプを握ったままだと、出力を読み終えるまで（実行が終わるまで）戻りませんでした（`subprocess.run(timeout=5)` で 12.6 秒）。プロセスの木ごと止めます（`scripts/check_golden.py` の仕組みを `scripts/jiecc_common.py` の `popen`・`kill_tree`・`communicate`・`run` に移して共有しました）。`check_macro_expansion.py` に `--timeout`（既定 300 秒。jiecc の呼び出しごと）を足し、`run_tests.py` は自分の `--timeout` を渡します。`run_tests.py` が走らせる自己テストにもタイムアウト（120 秒）を付けました。プロセスの木ごと止まる確認は、`jiecc_common.py --self-test` に移しました。
 - テストを足し、直しました。`test_jiectest_validate_lt/le/ge/gt.iec` のマクロのテストに全型の `EXPECT_*`・`ASSERT_*`、`jiec_time_quotient` の `unit` が 0・負のとき、KEYENCE の `EQ`/`NE` の TIME。`NEAR`・`NEAR_REL` の境界のテストは、浮動小数の誤差に頼らない値（2 進で正確に表せる値）にしました。テストに CONTRIBUTING.md の Fact・Arrange/Act/Assert のコメントを足し、1 文字の変数名を改名しました（ゴールデン 4 件の期待値は、式のテキストの名前だけが変わります）。何も確かめていない `EXPECT_EQ_BOOL(1=2, 3=4)` を消しました。
 - CONTRIBUTING.md・AGENTS.md に、開発中の `develop` のバージョンを基本的に奇数の minor にする運用（`chore: start X.Y.0 development`）を書きました。
+- jiepp 1.8.0 を同梱する Jiecc 9.14.0（Windows）で、`scripts/run_tests.py` のすべての検査が通ることを確かめました。JiecUnit 8.4.0 も、Jiecc 9.14.0 で使えます（Rungiec と JiecLib のテストを JiecUnit 8.4.0 のまま Jiecc 9.14.0 で実行して確かめました）。
 - CODESYS で `bool_to_string` が `'TRUE'`/`'FALSE'` を返す（ほかのターゲットは小文字）のは、メーカーの実装に合わせているためです。その理由を `sys/sys_conv.iec` に書きました。
 - `test/test_sys_conv.iec` の `test_lreal_to_string` の指数表記の期待値を、Jiecc 9.10.0 より新しい版では `1.0e+16`・`1.0e-05`・`1.0e+101` にしました。Jiecc 9.12.0 の jier の `lreal_to_string` は、指数表記にも小数点を付けるためです。9.10.0 以前の期待値（`1e+16` など）は変わりません。
 

@@ -521,7 +521,7 @@ JiecUnitのサンプル単体テストを実行するには、以下の環境が
   * `jiecc --run`（jierインタプリタによる直接実行）や`scripts/run_tests.py`も、Jiecc 9.4.0以降を使用します。
   * JiecUnitは、Jiecc 9.4.0未満では`{#error}`でコンパイルを止めます。
   * Jiecc 9.10.0のjierで実行するには、JiecUnit 8.4.0以降が要ります。JiecUnit 8.2.0以前は、Jiecc 9.10.0のjierでは`bool_to_string`が`DUPLICATE_SYMBOL`になり、実行できません。
-  * Jiecc 9.10.0で、`scripts/run_tests.py`のすべての検査が通ることを確認しています（WindowsとLinux）。Jiecc 9.8.0（Windows）と Jiecc 9.12.0（Windows）でも、すべての検査が通ります（Jiecc 9.12.0 では、JiecUnit 8.4.0 の `test/test.iec` の `test_lreal_to_string` は一致しません。jier の `lreal_to_string` の指数表記が変わったためで、ライブラリの動作は変わりません）。Jiecc 9.6.0では、ゴールデン出力の比較（`test/golden`）の4件が一致しません。
+  * Jiecc 9.10.0で、`scripts/run_tests.py`のすべての検査が通ることを確認しています（WindowsとLinux）。Jiecc 9.8.0（Windows）、Jiecc 9.12.0（Windows）、jiepp 1.8.0 を同梱する Jiecc 9.14.0（Windows）でも、すべての検査が通ります（Jiecc 9.12.0 以降では、JiecUnit 8.4.0 の `test/test.iec` の `test_lreal_to_string` は一致しません。jier の `lreal_to_string` の指数表記が変わったためで、ライブラリの動作は変わりません）。Jiecc 9.6.0では、ゴールデン出力の比較（`test/golden`）の4件が一致しません。
     * `config_expression_too_large`・`config_max_tests_too_large`・`fail_fast_brief`の3件: 期待値はJiecc 9.8.0以降の出力で、Jiecc 9.8.0のjiepp 1.6.0から、インクルードされたファイルの診断の前に`In file included from`の行が付き、ファイル名がインクルードパスを含む形になったためです。
     * `timer_cycle_time`: Jiecc 9.8.0で加わったjierの`--cycle-time`を使います。
   * Jiecc 9.4.0では、これに加えて、`test/test.iec`の実行とゴールデンの`failure_formats_more`が失敗します。Jiecc 9.4.0のjierは列挙型を実行できず、`EXPECT_EQ`で列挙型を比べるテストを含むためです。jierで列挙型を使うテストには、Jiecc 9.6.0以降が要ります。
