@@ -56,11 +56,11 @@ jobs:
         include:
           - os: windows-latest
             archive: zip
-            sha256: c96a4c6b8cb90ddfc83cdf1d091ec80bb1c58190ddb02b3e17dfebf4e904d2db
+            sha256: 3903813decf52611e74068f3c93b4144cb51ffdcdb8fc6e2dbe66ca9e71d4d2e
             exe: jiecc.exe
           - os: ubuntu-latest
             archive: tgz
-            sha256: 748c503c37bf0f905a34957f50f099a5f752b50862ddda18ee251f1fe596264a
+            sha256: 1edac9dfb1745f38704a7b6ecb1382969f78ed4213a418f7a93be832be0944bf
             exe: jiecc
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -76,7 +76,7 @@ jobs:
       - name: Download Jiecc
         shell: pwsh
         env:
-          JIECC_VERSION: "9.12.0"
+          JIECC_VERSION: "9.14.0"
           JIECC_ARCHIVE: ${{ matrix.archive }}
           JIECC_SHA256: ${{ matrix.sha256 }}
           JIECC_EXE_NAME: ${{ matrix.exe }}
